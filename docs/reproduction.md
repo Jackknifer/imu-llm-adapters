@@ -41,15 +41,15 @@ curl --fail --location --remove-on-error \
 | 验证集 | 4 | 1,461 |
 | 官方测试集 | 9 | 2,947 |
 
-## 三、第 24 层残差交叉注意力结构与参数
+## 三、残差交叉注意力结构与参数（`layers[23]` 与 `layers[24]` 之间）
 
-基础模型有 28 个解码层，隐藏维度 1,536，原生自注意力为 12 个 Query 头与 2 个 Key/Value 头。适配器接在 `qwen.model.layers[23]` 的返回值与 `layers[24]` 的输入之间，下标从 0 开始。层 0～23 只处理文本，因此不接信号时输出与原生 Qwen 逐项相等。
+基础模型共 28 个解码层（0 索引为 `0`～`27`），隐藏维度 1,536，原生自注意力含 12 个 Query 头与 2 个 Key/Value 头。适配器插入在 0 索引 `qwen.model.layers[23]`（即第 24 个解码层）的输出与 `layers[24]` 的输入之间。层 `0`～`23` 仅处理文本，因此在不传入信号时输出与原生 Qwen 逐项相等。
 
-`SignalEncoder` 对三个轴做一维卷积，输出 64 通道，卷积核宽 5、步长 1、两端各复制 2 点，经 GELU、平均池化和固定正弦位置编码。16 点片段产生 8 个向量，8 点片段产生 16 个向量。
+`SignalEncoder` 对三轴输入做一维卷积，输出 64 通道，卷积核宽 5、步长 1、两端各复制 2 点，经 GELU、平均池化和固定正弦位置编码。16 点片段产生 8 个向量，8 点片段产生 16 个向量。
 
 | 张量 | 计算 | 形状 |
 | --- | --- | --- |
-| `H` | 第 24 个解码层返回的全部文本隐藏状态 | `[B,T,1536]` |
+| `H` | 0 索引 `layers[23]`（第 24 层）输出的文本隐藏状态 | `[B,T,1536]` |
 | `S` | 信号编码器输出 | `[B,P,64]` |
 | Query | `q_proj(text_norm(H.float()))`，按 4 头排列 | `[B,4,T,8]` |
 | Key / Value | `k_proj` / `v_proj(signal_norm(S))`，按 4 头排列 | `[B,4,P,8]` |
@@ -170,18 +170,18 @@ uv pip install --python .venv/bin/python -r requirements-visuals.txt
 npm --prefix poster/tools install
 node poster/tools/build_course_template.mjs --python .venv/bin/python
 .venv/bin/python -B poster/tools/verify_course_template.py \
-  poster/course-template/csc5051-b12-poster-course-template.pptx
+  poster/csc5051-b12-poster.pptx
 ```
 
 在 macOS 上可用 Microsoft PowerPoint 将 PowerPoint 导出为打印 PDF：
 
 ```bash
 osascript poster/tools/export_course_template.applescript \
-  "$PWD/poster/course-template/csc5051-b12-poster-course-template.pptx" \
-  "$PWD/poster/course-template/csc5051-b12-poster-course-template.pdf"
+  "$PWD/poster/csc5051-b12-poster.pptx" \
+  "$PWD/poster/csc5051-b12-poster.pdf"
 ```
 
-输出为 [PowerPoint](../poster/course-template/csc5051-b12-poster-course-template.pptx) 与 [打印 PDF](../poster/course-template/csc5051-b12-poster-course-template.pdf)。二维码分别指向交互式网页与 GitHub 仓库。
+输出为 [PowerPoint](../poster/csc5051-b12-poster.pptx) 与 [打印 PDF](../poster/csc5051-b12-poster.pdf)。二维码分别指向交互式网页与 GitHub 仓库。
 
 ### 3. 交互式网页演示
 

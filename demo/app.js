@@ -2,21 +2,22 @@
 
 const $ = (id) => document.getElementById(id);
 const pct = (value, places = 2) => `${(100 * value).toFixed(places)}%`;
+const f1 = (value, places = 4) => value.toFixed(places);
 const integer = (value) => value.toLocaleString("en-US");
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[c]);
 
-/* Palette matching report/publication_figures.py & harmonized with poster */
+/* Luminous academic palette synced with report/publication_figures.py */
 const PALETTE = {
-  numeric_text: "#52606D",
-  plain: "#255C99",
-  cross_attention: "#0D6E6E",
-  qa: "#C26D1F",
-  binary: "#7A3B7A",
-  text_only: "#2D3748"
+  numeric_text: "#627184",
+  plain: "#C94B6B",
+  cross_attention: "#2B6CB0",
+  qa: "#B9651B",
+  binary: "#198771",
+  text_only: "#334155"
 };
-const AXIS_COLORS = ["#255C99", "#C26D1F", "#0D6E6E"]; // X, Y, Z matching publication_figures.py
+const AXIS_COLORS = ["#2B6CB0", "#D15B78", "#1E9B82"]; // X, Y, Z synced with publication_figures.py
 const TABS = ["overview", "signals", "retention", "scaling"];
 const STORAGE_KEY = "csc5051_b12_demo_lang";
 
@@ -28,7 +29,7 @@ const I18N = {
     paperPdfShort: "PDF",
     githubCode: "GitHub Code",
     githubCodeShort: "Code",
-    kicker: "COURSE PROJECT COMPANION · UCI HAR & ARC-EASY",
+    kicker: "CUHK-SZ · CSC5051 B12 · UCI HAR & ARC-EASY",
     paperTitle: "Teaching a Frozen LLM to Read Accelerometers",
     paperSubtitle: "Comparing Numerical Text, Soft Prompts, and Late-Layer Cross-Attention on Qwen2.5\u20111.5B\u2011Instruct",
     authorName: "XUE Yantong",
@@ -39,7 +40,7 @@ const I18N = {
     kpiArcSub: "vs. 90.70% text-only Qwen",
     kpiChangedFmt: (v) => `(${v} changed)`,
     kpiMemLabel: "Peak Training VRAM",
-    kpiMemSub: "vs. 4.62 GiB soft prompt (p=8)",
+    kpiMemSub: "812 win/s · vs. 4.62 GiB soft prompt",
     tabOverview: "Overview & Trade-off",
     tabOverviewShort: "Overview",
     tabSignals: "Signal & Interfaces",
@@ -48,22 +49,23 @@ const I18N = {
     tabRetentionShort: "ARC-Easy",
     tabScaling: "Scaling & Temporal QA",
     tabScalingShort: "Scaling",
-    loading: "Loading archived measurements…",
-    loadError: (msg) => `Could not load archived course measurements. ${msg}`,
+    loading: "Loading experiment measurements…",
+    loadError: (msg) => `Could not load course experiment data. ${msg}`,
 
     ovTitle: "Activity recognition vs. text retention",
-    ovLede: "Each configuration adapts the same frozen Qwen2.5-1.5B-Instruct backbone to smartphone accelerometer windows while preserving zero-shot science question answering.",
+    ovLede: "Co-primary metrics are unseen-subject activity macro-F1 (six unequal classes) and ARC-Easy retention, weighed against sequence length and GPU cost. Numerical text is a strong high-token baseline (2,327–2,455 tokens/window); p=8 is a zero-parameter patch-stride ablation confirmed on validation.",
     fig1Tag: "Figure 1",
     fig1Title: "Activity F1 vs. ARC-Easy trade-off",
     fig1Meta: "17 subjects · 2 seeds",
-    fig1Caption: "Marker area is proportional to trainable parameter count. Tap or select any point to inspect exact metrics.",
+    fig1Caption: "Marker area scales with trainable parameters. Select any point to inspect exact metrics and token length.",
     inspectLabel: "Selected configuration",
     scatterYAxis: "ARC-Easy accuracy (%)",
-    scatterXAxis: "Activity macro-F1 (%)",
+    scatterXAxis: "Activity macro-F1",
     textOnlyRef: (v) => `Text-only Qwen (${v})`,
     scatterAria: "Activity macro-F1 versus ARC-Easy accuracy across seven 17-subject configurations",
     metricF1: "Activity macro-F1",
     metricArc: "ARC-Easy accuracy",
+    specInput: "Signal input",
     specChanged: "Answers changed",
     specParams: "Trainable parameters",
     specMemTrain: "Peak training VRAM",
@@ -71,18 +73,21 @@ const I18N = {
     specSpeedTrain: "Training throughput",
     specSpeedExtract: "Extraction speed",
     specSeeds: "Seed 42 / 43 F1",
+    inputNone: "None",
+    inputNumeric: "2,327–2,455 tok",
+    inputPatchesFmt: (n) => `${n} patches`,
     unitWinSec: "win/s",
     unitKTokSec: "k tok/s",
 
     tab1Tag: "Table 1",
     tab1Title: "Full 17-subject comparison",
     tab1Meta: "2,947 test windows · 570 ARC-Easy questions",
-    tblHeaders: ["Interface", "Activity F1", "Activity acc.", "ARC-Easy", "Changed", "Trainable", "Peak GiB"],
-    tblFoot: "* Numerical text extracts frozen Qwen features on GPU and fits a linear head on CPU.",
+    tblHeaders: ["Interface", "Input", "Macro-F1", "HAR acc.", "ARC-Easy", "Changed", "Params", "Peak GiB"],
+    tblFoot: "* Numerical text extracts frozen Qwen features on GPU (662 s for train+val) and fits a linear head on CPU. p=8 is a zero-parameter patch-stride ablation confirmed on validation.",
 
     sigTitle: "One signal, three interfaces",
-    sigLede: "Select an official UCI HAR test window to inspect its 128-sample three-axis acceleration trace, patch pooling granularity, and class probabilities across three sensor interfaces.",
-    sigPickerLabel: "Curated test windows (12)",
+    sigLede: "Select an official UCI HAR test window to inspect its 128-sample three-axis acceleration trace, patch stride, and six-class predictions across three interfaces.",
+    sigPickerLabel: "Sample test windows (12)",
     totalAccel: "Total acceleration (g) · 50 Hz · 2.56 s",
     patchOff: "Raw",
     patch16: "p=16 (8 patches)",
@@ -90,11 +95,11 @@ const I18N = {
     sigIdFmt: (wid, sid) => `${wid} · Subject ${sid} · Official test`,
     sigSettingFmt: (p) => `17 subjects · seed 42 · adapters p=${p}`,
     fig2Tag: "Comparison",
-    ifacePredTitle: "Interface predictions & efficiency",
+    ifacePredTitle: "Interface predictions & cost",
     rows128: "128 rows",
-    descNumeric: (tok) => `128 CSV rows plus the activity prompt yield ${tok} text tokens; a linear head reads the final token.`,
-    descPlain: (n) => `${n} pooled sensor tokens are prepended to the 8-token prompt at the input of all 28 decoder layers.`,
-    descCross: (n) => `The 8 text tokens attend to ${n} sensor patches via a residual cross-attention block after layer 24 of 28.`,
+    descNumeric: (tok) => `128 CSV rows plus the activity prompt produce ${tok} text tokens; a linear head reads the final token.`,
+    descPlain: (n) => `${n} pooled signal patches are prepended to the 8-token prompt across all 28 decoder layers.`,
+    descCross: (n) => `The 8 text tokens attend to ${n} signal patches via one residual cross-attention block between layers 23 and 24 (0-indexed).`,
     trainableFmt: (n) => `${n} trainable`,
     peakTrainFmt: (g) => `${g} GiB peak`,
     peakExtractFmt: (g) => `${g} GiB extraction`,
@@ -102,7 +107,7 @@ const I18N = {
     wrong: "Wrong",
 
     retTitle: "Does adding the sensor change science answers?",
-    retLede: "Each ARC-Easy validation item is paired with an unrelated training accelerometer window. A non-intrusive sensor interface should leave the frozen LLM's answer unchanged.",
+    retLede: "Each ARC-Easy validation item is paired with an unrelated training accelerometer window. Attaching a sensor adapter should leave the frozen LLM's answers on unrelated text questions unchanged.",
     fig3Tag: "Figure 2",
     fig3Title: "Accuracy vs. answers changed",
     fig3Meta: "570 questions · 17 training subjects · 2-seed means",
@@ -110,11 +115,11 @@ const I18N = {
     legChg: "Answers changed",
     arcColAcc: "Acc.",
     arcColChg: "Changed",
-    fig3Caption: "Answer change rate is measured against frozen, text-only Qwen on the exact same 570 validation questions.",
+    fig3Caption: "Answer change rate is measured against frozen, text-only Qwen on the same 570 validation questions.",
     caseBrowserTag: "Case Inspector",
-    caseBrowserTitle: "Real ARC-Easy question browser",
+    caseBrowserTitle: "ARC-Easy question browser",
     filterFlipped: "Soft prompt flipped wrong (8)",
-    filterAll: "All curated (12)",
+    filterAll: "All sample items (12)",
     prevQ: "Previous question",
     nextQ: "Next question",
     origEnNote: "",
@@ -124,16 +129,16 @@ const I18N = {
     pairedTitle: "Paired unrelated sensor window",
     pairedMeta: (wid, sid, act) => `${wid} · S${sid} · ${act} · unrelated training window`,
 
-    scaleTitle: "Data efficiency & temporal QA diagnostics",
-    scaleLede: "Vary the number of training subjects to inspect data scaling and per-class confusion. Reverse a real accelerometer trace to inspect half-window variances, reversal consistency, and BF16 logit ties.",
+    scaleTitle: "Data scaling & temporal QA diagnostics",
+    scaleLede: "Adjust training subjects to inspect scaling and per-class errors. Reverse a real accelerometer trace to check half-window variances, four-question consistency, and BF16 logit ties.",
     fig4Tag: "Figure 3",
-    fig4Title: "Data efficiency",
+    fig4Title: "Data scaling",
     fig4Meta: "p=16 adapters",
     trainSubjLabel: "Training subjects",
     subjCountFmt: (n) => `${n} subjects`,
-    effYAxis: "Activity macro-F1 (%)",
+    effYAxis: "Activity macro-F1",
     effXAxis: "Training subjects",
-    fig4Caption: "Filled circles denote two-seed means; open circles denote seeds 42 and 43. Binary auxiliary supervision was evaluated at 4 and 17 subjects.",
+    fig4Caption: "Filled circles show two-seed means; open circles show seeds 42 and 43. Numerical text is strong at 8–12 subjects (0.7141 at 12) but seed-sensitive at 17; binary supervision was run at 4 and 17 subjects.",
     foldSeeds: "Exact seed scores at selected subject count",
     seedTblHeaders: ["Interface", "Seed 42", "Seed 43", "Mean"],
 
@@ -170,14 +175,14 @@ const I18N = {
     qaNoteMeasured: "Values in brackets show [logit A, logit B] for 17 subjects, p=16, seed 43. Exact ties break to A.",
     qaNoteTrain: "Training illustration from the poster motivation figure. Gold answers follow directly from the half-window variances; archived model logits cover the official test split.",
 
-    diag1Title: "Double dissociation of auxiliary objectives",
+    diag1Title: "Auxiliary objective dissociation",
     diag1Metric1: "+ Binary · activity F1 gain",
     diag1Metric2: "+ Temporal QA · ARC-Easy",
-    diag1Body: (plainArc, qaArc) => `At 17 subjects and p=16, binary supervision adds +12.19 pp to soft-prompt activity F1 while preserving only moderate text accuracy. Temporal QA raises ARC-Easy from ${plainArc} to ${qaArc}, but lowers activity F1 to 50.88%.`,
+    diag1Body: (plainArc, qaArc) => `At 17 subjects and p=16, binary supervision adds +0.1219 to soft-prompt activity F1 while preserving moderate text accuracy. Temporal QA raises ARC-Easy from ${plainArc} to ${qaArc}, but lowers activity F1 to 0.5088.`,
     diag2Title: "Reversal consistency & BF16 ties",
     diag2Metric1: (runs) => `All 4 correct · ${runs} scored runs`,
     diag2Metric2: "Exact A/B logit ties · best run",
-    diag2Body: (best, total) => `Even the top temporal QA run passes all four original/reversed questions on only ${best} of ${total} eligible test windows. Nearly half of A/B logit pairs tie exactly in BF16.`,
+    diag2Body: (best, total) => `Even the top temporal QA run passes all four forward/reversed questions on only ${best} of ${total} eligible test windows. Nearly half of A/B logit pairs tie exactly in BF16.`,
     foldTies: "Exact BF16 tie counts across the four conditions",
     tieTblHdr: ["Condition", "Equal / total", "Tie rate"],
     condNames: {
@@ -239,7 +244,7 @@ const I18N = {
     paperPdfShort: "论文",
     githubCode: "GitHub 代码",
     githubCodeShort: "代码",
-    kicker: "课程项目交互伴侣 · UCI HAR 与 ARC-Easy",
+    kicker: "香港中文大学（深圳）· CSC5051 B12 · UCI HAR 与 ARC-Easy",
     paperTitle: "让冻结大语言模型读懂加速度计信号",
     paperSubtitle: "在 Qwen2.5\u20111.5B\u2011Instruct 上比较数值文本、软提示与深层交叉注意力接口",
     authorName: "薛焱桐 (XUE Yantong)",
@@ -250,31 +255,32 @@ const I18N = {
     kpiArcSub: "纯文本 Qwen 基线为 90.70%",
     kpiChangedFmt: (v) => `（改判 ${v}）`,
     kpiMemLabel: "训练峰值显存",
-    kpiMemSub: "软提示 p=8 为 4.62 GiB",
+    kpiMemSub: "812 窗口/秒 · 软提示 p=8 为 4.62 GiB",
     tabOverview: "总览与权衡",
     tabOverviewShort: "总览",
     tabSignals: "信号与接口",
     tabSignalsShort: "信号",
     tabRetention: "文本保持",
     tabRetentionShort: "文本保持",
-    tabScaling: "数据效率与时间问答",
-    tabScalingShort: "效率与问答",
-    loading: "正在载入已归档实验数据⋯⋯",
-    loadError: (msg) => `无法载入课程实验数据。${msg}`,
+    tabScaling: "数据扩展与时间问答",
+    tabScalingShort: "扩展与问答",
+    loading: "正在载入正式实验数据⋯⋯",
+    loadError: (msg) => `无法载入实验数据。${msg}`,
 
     ovTitle: "活动识别与文本保持权衡",
-    ovLede: "各组配置均在冻结的 Qwen2.5-1.5B-Instruct 主干上接入手机三轴加速度窗口，评估未见受试者的活动识别性能与零样本科学问答保持率。",
+    ovLede: "两项并列主指标为未见受试者活动宏平均 F1（六类样本不均衡）与 ARC-Easy 文本保持率，同时衡量输入词元数与显存开销。数值文本是高词元强基线（每窗 2,327～2,455 词元）；p=8 为验证集支持的零新增参数分块消融。",
     fig1Tag: "图 1",
     fig1Title: "活动识别 F1 与 ARC-Easy 权衡",
     fig1Meta: "17 名受试者 · 2 个随机种子",
-    fig1Caption: "散点面积正比于可训练参数量。点击或选择任意配置即可查看详细指标。",
+    fig1Caption: "散点面积按可训练参数量缩放。点击或选择任意配置可查看详细指标与信号输入长度。",
     inspectLabel: "当前选定配置",
     scatterYAxis: "ARC-Easy 准确率（%）",
-    scatterXAxis: "活动宏平均 F1（%）",
+    scatterXAxis: "活动宏平均 F1",
     textOnlyRef: (v) => `纯文本 Qwen（${v}）`,
     scatterAria: "七组 17 受试者配置的活动宏平均 F1 与 ARC-Easy 准确率权衡散点图",
     metricF1: "活动宏平均 F1",
     metricArc: "ARC-Easy 准确率",
+    specInput: "信号输入长度",
     specChanged: "答案改判率",
     specParams: "可训练参数量",
     specMemTrain: "训练峰值显存",
@@ -282,18 +288,21 @@ const I18N = {
     specSpeedTrain: "训练吞吐量",
     specSpeedExtract: "特征提取速度",
     specSeeds: "种子 42 / 43 F1",
+    inputNone: "无",
+    inputNumeric: "2,327～2,455 词元",
+    inputPatchesFmt: (n) => `${n} 个分块`,
     unitWinSec: "窗口/秒",
     unitKTokSec: "k token/秒",
 
     tab1Tag: "表 1",
     tab1Title: "17 名受试者完整对比",
     tab1Meta: "2,947 条测试窗口 · 570 道 ARC-Easy 题目",
-    tblHeaders: ["接口配置", "活动 F1", "活动准确率", "ARC-Easy", "改判率", "可训练参数", "峰值显存 (GiB)"],
-    tblFoot: "* 数值文本方案先在 GPU 上提取冻结 Qwen 表征，再于 CPU 上拟合线性分类头。",
+    tblHeaders: ["接口配置", "信号输入", "宏平均 F1", "活动准确率", "ARC-Easy", "改判率", "参数量", "峰值显存 (GiB)"],
+    tblFoot: "* 数值文本先在 GPU 上提取冻结 Qwen 特征（训练+验证共 662 s），再于 CPU 上拟合线性头。p=8 为验证集支持的零新增参数分块消融。",
 
     sigTitle: "同一信号，三种接口",
-    sigLede: "选择官方 UCI HAR 测试窗口，查看其 128 采样点三轴加速度波形、分块池化粒度，以及三种传感器接口的类别概率分布。",
-    sigPickerLabel: "精选测试窗口（12 条）",
+    sigLede: "选择官方 UCI HAR 测试窗口，查看其 128 采样点三轴加速度波形、分块步长，以及三种接口的六分类概率分布。",
+    sigPickerLabel: "代表性测试窗口（12 条）",
     totalAccel: "合加速度（g）· 50 Hz · 2.56 s",
     patchOff: "原始波形",
     patch16: "p=16（8 块）",
@@ -301,11 +310,11 @@ const I18N = {
     sigIdFmt: (wid, sid) => `${wid} · 受试者 ${sid} · 官方测试集`,
     sigSettingFmt: (p) => `17 名受试者 · 种子 42 · 适配器 p=${p}`,
     fig2Tag: "接口对比",
-    ifacePredTitle: "接口预测与计算效率",
+    ifacePredTitle: "接口预测与开销",
     rows128: "128 行序列",
     descNumeric: (tok) => `128 行 CSV 数值与活动问句共占 ${tok} 个文本词元，由线性分类头读取末位表征。`,
-    descPlain: (n) => `${n} 个池化传感器词元拼接于 8 词元问句之前，贯穿全部 28 层解码器。`,
-    descCross: (n) => `8 个文本词元在第 24 层之后通过残差交叉注意力模块读取 ${n} 个传感器分块。`,
+    descPlain: (n) => `${n} 个池化信号分块拼接在 8 词元问句之前，经过全部 28 层解码器。`,
+    descCross: (n) => `8 个文本词元在 0 索引第 23 层与第 24 层之间，通过一层残差交叉注意力模块读取 ${n} 个信号分块。`,
     trainableFmt: (n) => `${n} 可训练参数`,
     peakTrainFmt: (g) => `${g} GiB 训练峰值`,
     peakExtractFmt: (g) => `${g} GiB 特征提取`,
@@ -313,7 +322,7 @@ const I18N = {
     wrong: "误判",
 
     retTitle: "接入传感器会改变科学问答结果吗？",
-    retLede: "每道 ARC-Easy 验证题均配对一条无关的训练加速度窗口。理想的无侵入接口不应干扰冻结大语言模型的原有答案。",
+    retLede: "每道 ARC-Easy 验证题均配对一条无关的训练加速度窗口。接入传感器适配器后，冻结大模型对无关科学题的回答应尽量保持不变。",
     fig3Tag: "图 2",
     fig3Title: "准确率与答案改判率对比",
     fig3Meta: "570 道题目 · 17 名训练受试者 · 双种子均值",
@@ -323,9 +332,9 @@ const I18N = {
     arcColChg: "改判率",
     fig3Caption: "改判率以相同 570 道验证题上的纯文本冻结 Qwen 输出为参照计算。",
     caseBrowserTag: "逐题检视",
-    caseBrowserTitle: "ARC-Easy 真实考题浏览器",
+    caseBrowserTitle: "ARC-Easy 考题浏览器",
     filterFlipped: "软提示改错（8 题）",
-    filterAll: "全部精选（12 题）",
+    filterAll: "全部示例（12 题）",
     prevQ: "上一题",
     nextQ: "下一题",
     origEnNote: "ARC-Easy 英文原题",
@@ -335,16 +344,16 @@ const I18N = {
     pairedTitle: "配对的无关传感器窗口",
     pairedMeta: (wid, sid, act) => `${wid} · S${sid} · ${act} · 与题干无关的训练窗口`,
 
-    scaleTitle: "数据效率与时间问答诊断",
-    scaleLede: "拖动训练受试者数量以观察数据扩展趋势与类别混淆矩阵；翻转真实加速度波形，检验前后半窗方差对调、四题一致性与 BF16 平票现象。",
+    scaleTitle: "数据扩展与时间问答诊断",
+    scaleLede: "拖动训练受试者数量以观察数据扩展趋势与混淆矩阵；翻转真实加速度波形，检验前后半窗方差对调、四题一致性与 BF16 logit 平票现象。",
     fig4Tag: "图 3",
-    fig4Title: "数据效率曲线",
+    fig4Title: "数据扩展曲线",
     fig4Meta: "p=16 适配器",
     trainSubjLabel: "训练受试者数量",
     subjCountFmt: (n) => `${n} 名受试者`,
-    effYAxis: "活动宏平均 F1（%）",
+    effYAxis: "活动宏平均 F1",
     effXAxis: "训练受试者数量",
-    fig4Caption: "实心圆点表示双种子均值，空心圆点表示种子 42 与 43。普通二分类对照在 4 名与 17 名受试者下评估。",
+    fig4Caption: "实心圆点表示双种子均值，空心圆点表示种子 42 与 43。数值文本在 8～12 人时表现较强（12 人达 0.7141），但在 17 人时种子波动较大；二分类对照在 4 人与 17 人下评估。",
     foldSeeds: "展开当前规模下的逐种子成绩",
     seedTblHeaders: ["接口", "种子 42", "种子 43", "均值"],
 
@@ -379,16 +388,16 @@ const I18N = {
     qLower: "更小",
     tieTag: "平票",
     qaNoteMeasured: "括号内为 [logit A, logit B]（17 名受试者，p=16，种子 43）。严格相等时默认取 A。",
-    qaNoteTrain: "海报动机图所用的训练窗口示例。标准答案由前后半窗精确方差唯一决定；已归档模型对数几率覆盖官方测试集。",
+    qaNoteTrain: "海报动机图所用的训练窗口示例。标准答案由前后半窗精确方差唯一决定；已保存的模型 logit 覆盖官方测试集。",
 
-    diag1Title: "两类辅助目标的双重分离",
+    diag1Title: "两类辅助目标的分离现象",
     diag1Metric1: "+ 普通二分类 · 活动 F1 增益",
     diag1Metric2: "+ 时间问答 · ARC-Easy 准确率",
-    diag1Body: (plainArc, qaArc) => `在 17 名受试者与 p=16 设置下，普通二分类监督为软提示带来 +12.19 pp 活动 F1 提升；而时间问答将 ARC-Easy 从 ${plainArc} 提升至 ${qaArc}，却使活动 F1 降至 50.88%。`,
+    diag1Body: (plainArc, qaArc) => `在 17 名受试者与 p=16 设置下，普通二分类监督使软提示活动 F1 提高 +0.1219；时间问答将 ARC-Easy 从 ${plainArc} 提升至 ${qaArc}，却使活动 F1 降至 0.5088。`,
     diag2Title: "反转一致性与 BF16 平票率",
     diag2Metric1: (runs) => `四题全对率 · ${runs} 次评分运行`,
-    diag2Metric2: "A/B 完全相等平票率 · 最优运行",
-    diag2Body: (best, total) => `即便是最优时间问答运行，在 ${total} 条符合条件的测试窗口中也仅有 ${best} 条答对全部四题；BF16 精度下近半数 A/B 对数几率完全相等。`,
+    diag2Metric2: "A/B 严格平票率 · 最优运行",
+    diag2Body: (best, total) => `即便是最优时间问答运行，在 ${total} 条符合条件的测试窗口中也仅有 ${best} 条答对全部四题；BF16 精度下近半数 A/B logit 完全相等。`,
     foldTies: "展开四类问句条件下的精确 BF16 平票统计",
     tieTblHdr: ["问句条件", "平票数 / 总数", "平票率"],
     condNames: {
@@ -487,6 +496,13 @@ function color(key) {
   return key === "text_only" ? PALETTE.text_only : PALETTE[config(key).mode];
 }
 
+function inputBudget(key) {
+  if (key === "text_only") return t().inputNone;
+  const rec = config(key);
+  if (rec.mode === "numeric_text") return t().inputNumeric;
+  return t().inputPatchesFmt(128 / rec.patch_size);
+}
+
 function methodLabel(key) {
   if (key === "text_only") return t().methods.text_only;
   const rec = config(key);
@@ -576,9 +592,9 @@ function drawWaveform(id, rows, { patch = 0, halves = false, small = false } = {
 
   let marks = "";
   if (halves) {
-    // Warm parchment gold for First Half (A), soft lavender-plum for Second Half (B) — matching poster Motivation (b)
-    marks += `<rect x="${l.toFixed(2)}" y="${top}" width="${(x(64) - l).toFixed(2)}" height="${bot - top}" fill="#faf4de"/>`;
-    marks += `<rect x="${x(64).toFixed(2)}" y="${top}" width="${(r - x(64)).toFixed(2)}" height="${bot - top}" fill="#f5eff8"/>`;
+    // Synced with report Figure 5(c): soft apricot for First Half (A), ice blue for Second Half (B)
+    marks += `<rect x="${l.toFixed(2)}" y="${top}" width="${(x(64) - l).toFixed(2)}" height="${bot - top}" fill="#fef4e8"/>`;
+    marks += `<rect x="${x(64).toFixed(2)}" y="${top}" width="${(r - x(64)).toFixed(2)}" height="${bot - top}" fill="#edf5fd"/>`;
   } else if (patch) {
     for (let i = 0; i < rows.length; i += patch) {
       const fill = (i / patch) % 2 ? "#faf8f2" : "#f1ede2";
@@ -635,7 +651,7 @@ function drawScatter() {
     marks += svgLine(l, y(v), r, y(v)) + svgText(l - 7, y(v) + 3, Math.round(v * 100), "end");
   }
   for (const v of [0.5, 0.6, 0.7, 0.8]) {
-    marks += svgLine(x(v), top, x(v), bot) + svgText(x(v), bot + 14, Math.round(v * 100));
+    marks += svgLine(x(v), top, x(v), bot) + svgText(x(v), bot + 14, v.toFixed(2));
   }
   marks += svgLine(l, bot, r, bot, "axis");
   marks += svgText((l + r) / 2, h - 3, t().scatterXAxis, "middle", "axis-title");
@@ -661,7 +677,7 @@ function drawScatter() {
     const radius = Math.max(3.6, 9 * Math.sqrt(rec.trainable_parameters / 112646));
     const [dx, dy, anchor] = offsets[key];
     const shortName = t().scatterShort[key];
-    const aria = `${methodLabel(key)}, ${t().metricF1} ${pct(rec.test_macro_f1)}, ${t().metricArc} ${pct(rec.arc_accuracy)}`;
+    const aria = `${methodLabel(key)}, ${t().metricF1} ${f1(rec.test_macro_f1)}, ${t().metricArc} ${pct(rec.arc_accuracy)}`;
     marks += `<g data-point="${key}" role="button" tabindex="0" aria-pressed="${state.point === key}" aria-label="${escapeHtml(aria)}">
       <circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="22" fill="transparent"/>
       <circle class="point-ring" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(radius + 4).toFixed(2)}" stroke="${color(key)}"/>
@@ -684,14 +700,15 @@ function selectPoint(key) {
   const extraction = data.overview.numeric_feature_extraction;
   const mem = numeric ? extraction.peak_memory_gib : rec.peak_memory_gib;
   const rows = [
+    [t().specInput, inputBudget(key)],
     [t().specChanged, pct(rec.arc_change_rate)],
     [t().specParams, integer(rec.trainable_parameters)],
     [numeric ? t().specMemExtract : t().specMemTrain, `${mem.toFixed(2)} GiB`],
     [numeric ? t().specSpeedExtract : t().specSpeedTrain, numeric ? `${(extraction.tokens_per_second / 1000).toFixed(1)} ${t().unitKTokSec}` : `${Math.round(rec.train_throughput)} ${t().unitWinSec}`],
-    [t().specSeeds, rec.seed_f1.map((v) => pct(v, 1)).join(" / ")]
+    [t().specSeeds, rec.seed_f1.map((v) => f1(v, 4)).join(" / ")]
   ];
   $("trade-details").innerHTML = `<div class="metric-duo">
-      <div><strong style="color:${color(key)}">${pct(rec.test_macro_f1)}</strong><small>${escapeHtml(t().metricF1)}</small></div>
+      <div><strong style="color:${color(key)}">${f1(rec.test_macro_f1)}</strong><small>${escapeHtml(t().metricF1)}</small></div>
       <div><strong>${pct(rec.arc_accuracy)}</strong><small>${escapeHtml(t().metricArc)}</small></div>
     </div>` +
     rows.map(([name, val]) => `<div class="spec-row"><small>${escapeHtml(name)}</small><strong>${escapeHtml(val)}</strong></div>`).join("");
@@ -700,16 +717,16 @@ function selectPoint(key) {
 function renderSummaryTable() {
   const headers = t().tblHeaders;
   const rows = [
-    `<tr><th scope="row">${swatch("text_only")}${escapeHtml(t().methods.text_only)}</th><td>—</td><td>—</td><td>${pct(data.overview.text_only.accuracy)}</td><td>0.00%</td><td>0</td><td>—</td></tr>`
+    `<tr><th scope="row">${swatch("text_only")}${escapeHtml(t().methods.text_only)}</th><td>—</td><td>—</td><td>—</td><td>${pct(data.overview.text_only.accuracy)}</td><td>0.00%</td><td>0</td><td>—</td></tr>`
   ];
   for (const [key, rec] of Object.entries(data.overview.configurations)) {
     const mem = rec.peak_memory_gib === null
       ? `${data.overview.numeric_feature_extraction.peak_memory_gib.toFixed(2)}*`
       : rec.peak_memory_gib.toFixed(2);
     const hl = key === "cross_attention_p8" ? ' class="row-highlight"' : "";
-    rows.push(`<tr${hl}><th scope="row">${swatch(key)}${escapeHtml(methodLabel(key))}</th><td>${pct(rec.test_macro_f1)}</td><td>${pct(rec.test_accuracy)}</td><td>${pct(rec.arc_accuracy)}</td><td>${pct(rec.arc_change_rate)}</td><td>${integer(rec.trainable_parameters)}</td><td>${mem}</td></tr>`);
+    rows.push(`<tr${hl}><th scope="row">${swatch(key)}${escapeHtml(methodLabel(key))}</th><td>${escapeHtml(inputBudget(key))}</td><td>${f1(rec.test_macro_f1)}</td><td>${pct(rec.test_accuracy, 1)}</td><td>${pct(rec.arc_accuracy)}</td><td>${pct(rec.arc_change_rate)}</td><td>${integer(rec.trainable_parameters)}</td><td>${mem}</td></tr>`);
   }
-  $("summary-table").innerHTML = `<thead><tr>${headers.map((s) => `<th scope="col">${escapeHtml(s)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody><tfoot><tr><td colspan="7">${escapeHtml(t().tblFoot)}</td></tr></tfoot>`;
+  $("summary-table").innerHTML = `<thead><tr>${headers.map((s) => `<th scope="col">${escapeHtml(s)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody><tfoot><tr><td colspan="8">${escapeHtml(t().tblFoot)}</td></tr></tfoot>`;
 }
 
 /* ── 02 Signal & Interfaces ──────────────────────────────────────── */
@@ -857,7 +874,7 @@ function drawEfficiency() {
   const w = host.clientWidth;
   if (!w) return;
   const h = w < 440 ? 210 : 234;
-  const l = 32;
+  const l = 38;
   const r = w - 14;
   const top = 24;
   const bot = h - 36;
@@ -869,11 +886,11 @@ function drawEfficiency() {
 
   let marks = svgText(l, 14, t().effYAxis, "start", "axis-title");
   for (let v = low; v <= high + 0.001; v += 0.1) {
-    marks += svgLine(l, y(v), r, y(v)) + svgText(l - 6, y(v) + 3, Math.round(v * 100), "end");
+    marks += svgLine(l, y(v), r, y(v)) + svgText(l - 6, y(v) + 3, v.toFixed(2), "end");
   }
   const marker = x(state.size);
-  marks += `<rect x="${(marker - 7).toFixed(2)}" y="${top}" width="14" height="${bot - top}" fill="#f5eff8"/>`;
-  marks += `<line x1="${marker.toFixed(2)}" y1="${top}" x2="${marker.toFixed(2)}" y2="${bot}" stroke="#5e2b7a" stroke-width="1.1" stroke-dasharray="3 3"/>`;
+  marks += `<rect x="${(marker - 7).toFixed(2)}" y="${top}" width="14" height="${bot - top}" fill="#eaf3fc"/>`;
+  marks += `<line x1="${marker.toFixed(2)}" y1="${top}" x2="${marker.toFixed(2)}" y2="${bot}" stroke="#2b6cb0" stroke-width="1.1" stroke-dasharray="3 3"/>`;
   for (const size of scaling.subject_sizes) {
     marks += svgText(x(size), bot + 14, size);
   }
@@ -898,7 +915,7 @@ function drawEfficiency() {
 
   const seedRows = Object.entries(scaling.curves).map(([key, points]) => {
     const p = points.find((pt) => pt.train_subjects === state.size);
-    const vals = p ? [...p.seed_f1, p.mean].map((v) => pct(v)) : ["—", "—", "—"];
+    const vals = p ? [...p.seed_f1, p.mean].map((v) => f1(v, 4)) : ["—", "—", "—"];
     return `<tr><th scope="row">${swatch(key)}${escapeHtml(methodBaseName(config(key).mode))}</th>${vals.map((v) => `<td>${v}</td>`).join("")}</tr>`;
   });
   $("scale-seeds").innerHTML = `<table class="booktabs"><thead><tr>${t().seedTblHeaders.map((s) => `<th scope="col">${escapeHtml(s)}</th>`).join("")}</tr></thead><tbody>${seedRows.join("")}</tbody></table>`;
@@ -956,7 +973,7 @@ function renderMatrix() {
 
   $("subject-scores").innerHTML = `<p class="panel-note mono">${escapeHtml(t().subjPanelNote(state.matrixSeed))}</p>
     <div class="subject-grid">${data.overview.test_subjects.map((id) =>
-      `<span title="${matrix.per_subject[id].windows} ${escapeHtml(t().windowsUnit)}">S${id}<b>${pct(matrix.per_subject[id].macro_f1, 1)}</b></span>`
+      `<span title="${matrix.per_subject[id].windows} ${escapeHtml(t().windowsUnit)}">S${id}<b>${f1(matrix.per_subject[id].macro_f1, 4)}</b></span>`
     ).join("")}</div>`;
 
   updateHeatReading();
@@ -992,7 +1009,7 @@ function renderQaLab() {
 
   const maxVar = Math.max(...halves);
   $("variances").innerHTML = halves.map((v, i) => `
-    <div class="variance-row" style="--method:${i ? "#5e2b7a" : "#9c6d19"}">
+    <div class="variance-row" style="--method:${i ? "#2b6cb0" : "#b9651b"}">
       <div class="variance-label">
         <span>${escapeHtml(i ? t().halfB : t().halfA)}</span>
         <output title="${v} g²">${v.toFixed(5)} g²</output>
@@ -1036,7 +1053,7 @@ function renderQaDiagnostics() {
     <article class="diag-card">
       <h4>${escapeHtml(t().diag1Title)}</h4>
       <div class="diag-numbers">
-        <div><strong style="color:${PALETTE.binary}">+${(lab.binary_f1_gain * 100).toFixed(2)} pp</strong><small>${escapeHtml(t().diag1Metric1)}</small></div>
+        <div><strong style="color:${PALETTE.binary}">+${lab.binary_f1_gain.toFixed(4)}</strong><small>${escapeHtml(t().diag1Metric1)}</small></div>
         <div><strong style="color:${PALETTE.qa}">${pct(lab.qa_arc_accuracy)}</strong><small>${escapeHtml(t().diag1Metric2)}</small></div>
       </div>
       <p>${escapeHtml(t().diag1Body(pct(config("soft_prompt_p16").arc_accuracy), pct(lab.qa_arc_accuracy)))}</p>
@@ -1085,7 +1102,7 @@ function applyLanguage(lang, updateUrl = false) {
   if (!data) return;
 
   const lead = config("cross_attention_p8");
-  $("hero-f1").textContent = pct(lead.test_macro_f1);
+  $("hero-f1").textContent = f1(lead.test_macro_f1);
   $("hero-arc").textContent = pct(lead.arc_accuracy);
   $("hero-changed").textContent = t().kpiChangedFmt(pct(lead.arc_change_rate));
   $("hero-memory").textContent = lead.peak_memory_gib.toFixed(2);

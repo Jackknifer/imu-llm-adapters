@@ -13,7 +13,7 @@ const buildDirectory = path.join(root, 'runs/poster-course-template');
 const assetsDirectory = path.join(buildDirectory, 'assets');
 const matplotlibDirectory = path.join(buildDirectory, 'matplotlib');
 const { values } = parseArgs({ options: {
-  output: { type: 'string', default: path.join(root, 'poster/course-template/csc5051-b12-poster-course-template.pptx') },
+  output: { type: 'string', default: path.join(root, 'poster/csc5051-b12-poster.pptx') },
   python: { type: 'string', default: 'python3' },
 } });
 const candidatePath = path.resolve(values.output);
@@ -29,10 +29,28 @@ function setText(node, text) {
   node.elements = [{ type: 'text', text }];
 }
 
+const METHODOLOGY_EXPAND_EMU = 1180000;
+const METHODOLOGY_GAP_EMU = 195000;
+
 function contentSignature(node) {
   if (node.name === 'a:t') return { ...node, elements: [] };
   if (node.name === 'p:spTree') {
-    return { ...node, elements: node.elements.filter(child => !descendants(child, 'p:cNvPr').some(properties => properties.attributes.id === '116')).map(contentSignature) };
+    return {
+      ...node,
+      elements: node.elements
+        .filter(child => !descendants(child, 'p:cNvPr').some(properties => properties.attributes.id === '116'))
+        .map(child => {
+          const id = descendants(child, 'p:cNvPr')[0]?.attributes?.id;
+          if (id === '109' || id === '101') {
+            const copy = structuredClone(child);
+            const xfrm = descendants(copy, 'a:xfrm')[0];
+            descendants(xfrm, 'a:off')[0].attributes.y = 'NORMALIZED';
+            descendants(xfrm, 'a:ext')[0].attributes.cy = 'NORMALIZED';
+            return contentSignature(copy);
+          }
+          return contentSignature(child);
+        }),
+    };
   }
   return {
     ...node,
@@ -77,48 +95,49 @@ function fillParagraph(id, index, segments) {
 fillParagraph(91, 0, ['CSC5051  Natural Language Processing']);
 fillParagraph(92, 0, ['NLP Course of CUHK-SZ']);
 fillParagraph(94, 0, ['Teaching a Frozen LLM to Read Accelerometers']);
-fillParagraph(95, 1, ['Authors: ', 'XUE Yantong', '', '']);
-fillParagraph(95, 2, ['Student IDs', ': 226040278']);
+fillParagraph(95, 1, ['Author: ', 'XUE Yantong', '', '']);
+fillParagraph(95, 2, ['Student ID', ': 226040278']);
 fillParagraph(95, 3, ['Email:', '  226040278@link.cuhk.edu.cn']);
 fillParagraph(98, 0, ['Introduction', '', '', '']);
 
 fillParagraph(99, 0, [
-  'We study how a frozen large language model (LLM) can recognize human activity from smartphone accelerometers while retaining its English question-answering ability.',
+  'We ask how a frozen large language model (LLM) can recognize human activity from smartphone accelerometers without losing its English question-answering accuracy.',
 ]);
 fillParagraph(99, 1, [
-  'UCI HAR provides ', 'three-axis ', 'acceleration', ' recorded at 50 Hz. Each ',
-  '2.56-second ', 'window', ' contains 128 samples. We use ', '17',
-  ' training subjects, four validation subjects and ', 'nine',
-  ' official test subjects. The test split contains ', '2,947', ' windows across six activities.',
+  'UCI HAR records 50 Hz three-axis acceleration in 2.56 s windows (128 samples) across six unequal classes. ',
+  '', '', '', '', '',
+  'Using strict subject splits (17 train, 4 validation, 9 official test subjects; ',
+  '2,947', ' test windows), our co-primary metrics are unseen-subject activity ',
+  'macro-F1', ' and ', 'ARC-Easy', ' text retention.',
 ]);
 fillParagraph(99, 2, [
-  'We compare numerical text, soft prompts and late-layer cross-attention over Qwen2.5-1.5B-Instruct. The language model remains frozen. Only a six-class head and, where applicable, a small signal adapter receive updates.',
+  'Over frozen Qwen2.5-1.5B-Instruct, we ask two questions. (Q1) How do serialized numerical text, prepended soft prompts, and late-layer residual cross-attention trade off unseen-subject macro-F1, token and memory cost, and ARC-Easy retention?',
 ]);
 fillParagraph(99, 3, [
-  'Our research question is whether comparing acceleration variability between the two halves of a window improves recognition on new subjects. We compare English temporal QA with a binary head trained from the same labels.',
+  '(Q2) Does same-window half-variability supervision—via English temporal QA or a matched FP32 binary head—improve unseen-subject recognition on soft prompts?',
 ]);
 fillParagraph(99, 4, [
-  `Across ${metrics.formal_runs} formal runs, we vary training subjects (4, 8, 12 and 17) and use two seeds. Both adapters also compare patch lengths of 16 and 8 samples. Models train for eight epochs with batches of 32 windows. Validation macro F1 selects each checkpoint. We report activity macro F1, text accuracy and temporal consistency. Dataset: `,
+  `Across ${metrics.formal_runs} eight-epoch runs (4, 8, 12, and 17 training subjects; two seeds; validation macro-F1 checkpointing), we also ablate pooling stride (p=16 to p=8, zero added parameters). Dataset: `,
   'UCI HAR', '.',
 ]);
 
 fillParagraph(101, 0, ['I. Frozen LLM with Three Interfaces']);
 fillParagraph(101, 1, ['Numerical Text and Soft Prompts']);
 fillParagraph(101, 2, [
-  'Numerical text serializes 128 x 3 values. Soft prompts encode the signal with a shared 1-D convolution, pool consecutive patches and prepend projected vectors to the activity question. A frozen Qwen backbone supplies features for a six-class head.',
+  'Numerical text serializes 128 x 3 values into 2,327–2,455 tokens per window and trains only a six-class head. Soft prompts pass the window through a 1-D Conv + GELU encoder, pool 8 or 16 patches, and prepend projected tokens across all 28 layers.',
 ]);
-fillParagraph(101, 3, ['Residual Cross-attention']);
+fillParagraph(101, 3, ['Residual Cross-Attention']);
 fillParagraph(101, 4, [
-  'After layer 24, question tokens attend to signal patches through a trainable residual module. This configuration trains 112,646 parameters. The ordinary text path remains unchanged when no signal is supplied.',
+  'Between layers 23 and 24 (0-indexed), question tokens attend to 8 or 16 signal patches through one trainable FP32 residual block (112,646 parameters). Layers 0–23 see text alone, keeping pure-text outputs bit-exact when no signal is attached.',
 ]);
-fillParagraph(101, 5, ['II. Same-window Auxiliary Training']);
+fillParagraph(101, 5, ['II. Same-Window Auxiliary Training']);
 fillParagraph(101, 6, [
-  `Temporal QA predicts A/B for greater or lower variability in the first or second half. A binary head uses the same labels. We jointly train activity and auxiliary losses, select checkpoints by validation macro F1, and test all four forward/reversed questions. ARC-Easy uses ${metrics.arc_questions} questions with a fixed unrelated training window.`,
+  `Temporal QA asks which half has greater or lower acceleration variance; a binary head trains on the exact same label. We test all four forward/reversed questions on 2,947 windows and score ARC-Easy (${metrics.arc_questions} items paired with fixed unrelated windows).`,
 ]);
 fillParagraph(112, 0, ['Activity Recognition']);
 fillParagraph(113, 0, ['Text ', 'Retention']);
 fillParagraph(90, 15, [
-  `At p=8, soft prompts reach F1 ${metrics.soft_p8_f1.toFixed(4)}. Cross-attention reaches ${metrics.cross_p8_f1.toFixed(4)} with ${(100 * metrics.cross_p8_arc).toFixed(2)}% ARC-Easy accuracy. At p=16, binary supervision adds ${metrics.binary_f1_gain.toFixed(4)} to soft-prompt F1. Temporal QA passes ${(100 * metrics.qa_min).toFixed(2)}%-${(100 * metrics.qa_max).toFixed(2)}% of four-question tests. Evidence covers two seeds and one dataset.`,
+  `Numerical text scores ${metrics.numeric_f1.toFixed(4)} F1 (~2.4K tok); p=16 cross-attention reaches ${metrics.cross_p16_f1.toFixed(4)}. At p=8 (zero added params), soft prompts reach ${metrics.soft_p8_f1.toFixed(4)} F1 (${(100 * metrics.soft_p8_arc).toFixed(2)}% ARC), while cross-attention reaches ${metrics.cross_p8_f1.toFixed(4)} with ${(100 * metrics.cross_p8_arc).toFixed(2)}% ARC at 3.12 GiB. Binary adds +${metrics.binary_f1_gain.toFixed(4)} F1; QA passes ${(100 * metrics.qa_min).toFixed(2)}%–${(100 * metrics.qa_max).toFixed(2)}% (2 seeds, 1 dataset).`,
 ]);
 fillParagraph(118, 0, ['Interactive Demo']);
 fillParagraph(120, 0, ['GitHub Code']);
@@ -168,6 +187,20 @@ motivationText.elements = [
     structuredClone(descendants(paragraphPrototype, 'a:endParaRPr')[0]),
   ])),
 ];
+// Expand Methodology architecture figure downward into unused space of shape 101 (preserving bottom edge)
+const archFrame = descendants(shapes.get('109'), 'a:xfrm')[0];
+const archOff = descendants(archFrame, 'a:off')[0].attributes;
+const archExt = descendants(archFrame, 'a:ext')[0].attributes;
+const newArchCy = Number(archExt.cy) + METHODOLOGY_EXPAND_EMU;
+archExt.cy = String(newArchCy);
+const methodBoxFrame = descendants(shapes.get('101'), 'a:xfrm')[0];
+const methodOff = descendants(methodBoxFrame, 'a:off')[0].attributes;
+const methodExt = descendants(methodBoxFrame, 'a:ext')[0].attributes;
+const methodBottom = Number(methodOff.y) + Number(methodExt.cy);
+const newMethodY = Number(archOff.y) + newArchCy + METHODOLOGY_GAP_EMU;
+methodOff.y = String(newMethodY);
+methodExt.cy = String(methodBottom - newMethodY);
+
 const shapeTree = descendants(slide, 'p:spTree')[0];
 shapeTree.elements[shapeTree.elements.indexOf(motivationPlaceholder)] = motivationBody;
 assert.deepEqual(contentSignature(slide), originalStyle, '模板的对象、格式或布局发生变化');
@@ -200,7 +233,7 @@ const sourceNotes = [
   'Results figures use the 40 formal runs in results.csv. Means use seeds 42 and 43. Data-efficiency shading shows the two-seed range. Training uses 4, 8, 12 or 17 subjects. The fixed validation and official test sets have 4 and 9 subjects, respectively.',
   'Activity: official UCI HAR test split, 2,947 windows. The patch ablation uses 17 training subjects. Text: ARC-Easy validation, 570 questions, fixed unrelated training signal. Answer changes are relative to the text-only answer. The text-only row has no change-rate comparison.',
   'Auxiliary supervision uses half-window acceleration variance. Temporal success requires all four questions to be correct across greater/lower wording and forward/reversed order. Source: runs/eval/temporal_qa_summary.json and runs/eval/arc_easy_summary.json.',
-  `Motivation evidence: ${JSON.stringify(metrics.motivation)}. Across-subject traces illustrate two real walking windows from the fixed training/validation split. Temporal labels are derived from the summed per-axis half-window variances. Figure sources: poster/assets/course-template/architecture.pdf and poster/assets/course-template/motivation.pdf.`,
+  `Motivation evidence: ${JSON.stringify(metrics.motivation)}. Across-subject traces illustrate two real walking windows from the fixed training/validation split. Temporal labels are derived from the summed per-axis half-window variances. Figure sources: poster/assets/architecture.pdf and poster/assets/motivation.pdf.`,
   `Formal run IDs: ${metrics.run_ids.join(', ')}.`,
 ];
 const notesParagraph = descendants(notesBody, 'a:p')[0];

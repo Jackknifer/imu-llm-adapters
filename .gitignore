@@ -1,9 +1,19 @@
+# OS and editor artifacts
 .DS_Store
+~$*
+
+# Python
 __pycache__/
+*.py[cod]
 /.venv/
+
+# Local data and run outputs
 /data/raw/
 /data/cache/
 /runs/
+
+# LaTeX build intermediates
+report/.build/
 report/*.aux
 report/*.bbl
 report/*.blg
@@ -11,7 +21,9 @@ report/*.fdb_latexmk
 report/*.fls
 report/*.log
 report/*.out
+report/*.run.xml
 report/*.synctex.gz
 
-# Local-only oral script
+# Poster build dependencies and local-only oral script
+poster/tools/node_modules/
 poster/presentation-script.md

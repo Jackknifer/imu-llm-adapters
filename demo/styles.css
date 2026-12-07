@@ -24,19 +24,19 @@
   --gold-rule: #d5be6f;     /* muted antique gold echoing poster #F3E8AA */
   --gold-ink: #744f13;      /* poster bronze-ochre for warm emphasis */
 
-  /* NeurIPS Report data palette (preserved verbatim for chart consistency) */
-  --teal: #0d6e6e;          /* Cross-attention (featured method) */
-  --soft: #255c99;          /* Soft prompt */
-  --binary: #7a3b7a;        /* + Binary */
-  --qa: #c26d1f;            /* + Temporal QA */
-  --numeric: #52606d;       /* Numerical text */
-  --charcoal: #2d3748;      /* Text-only baseline */
+  /* NeurIPS Report luminous academic data palette (synced with report/publication_figures.py) */
+  --teal: #2b6cb0;          /* Cross-attention (featured cerulean blue) */
+  --soft: #c94b6b;          /* Soft prompt (coral rose, AA contrast) */
+  --binary: #198771;        /* + Binary (mint teal, AA contrast) */
+  --qa: #b9651b;            /* + Temporal QA (warm apricot ink, AA contrast) */
+  --numeric: #627184;       /* Numerical text (cool slate, AA contrast) */
+  --charcoal: #334155;      /* Text-only baseline (charcoal slate) */
 
   /* Semantic ink tints */
-  --ok-ink: #0d625e;
-  --ok-bg: #eaf4f2;
-  --warn-ink: #964415;
-  --warn-bg: #fbf0e4;
+  --ok-ink: #187764;
+  --ok-bg: #e7f6f2;
+  --warn-ink: #a63b57;
+  --warn-bg: #fceef2;
 
   --serif: "Iowan Old Style", "Source Serif 4", Georgia, "Songti SC", "Noto Serif SC", "STSong", serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;

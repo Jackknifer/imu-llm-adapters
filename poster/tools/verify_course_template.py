@@ -17,13 +17,14 @@ NS = {
     "rel": "http://schemas.openxmlformats.org/package/2006/relationships",
 }
 PICTURES = {
-    "ppt/media/image1.png": ("109", 7106302, 3103921),
+    "ppt/media/image1.png": ("109", 7106302, 4283921),
     "ppt/media/image2.png": ("111", 7014380, 1501572),
     "ppt/media/image3.png": ("117", 1002959, 1002959),
     "ppt/media/image5.png": ("119", 1002959, 1002959),
     "ppt/media/image6.png": ("110", 6854917, 2255590),
     "ppt/media/image7.png": ("115", 7014380, 4640858),
 }
+METHODOLOGY_BOX = ("101", 8086466, 5085597)
 QR_LABELS = {"118": "Interactive Demo", "120": "GitHub Code"}
 MUTABLE_PARTS = {
     "ppt/slides/slide1.xml",
@@ -44,8 +45,15 @@ def remove_text(node):
     tree = result.find("p:cSld/p:spTree", NS)
     for shape in list(tree):
         properties = shape.find(".//p:cNvPr", NS)
-        if properties is not None and properties.attrib["id"] == "116":
+        if properties is None:
+            continue
+        shape_id = properties.attrib["id"]
+        if shape_id == "116":
             tree.remove(shape)
+        elif shape_id in {"109", "101"}:
+            xfrm = shape.find(".//a:xfrm", NS)
+            xfrm.find("a:off", NS).attrib["y"] = "NORMALIZED"
+            xfrm.find("a:ext", NS).attrib["cy"] = "NORMALIZED"
     return result
 
 
@@ -108,6 +116,9 @@ def verify(path):
         assert signature(original_relationships) == signature(relationships), "模板关系发生额外变化"
         filled_images = verify_pictures(source, output, slide, relationships)
         shapes = {shape.find("p:nvSpPr/p:cNvPr", NS).attrib["id"]: shape for shape in slide.findall("p:cSld/p:spTree/p:sp", NS)}
+        method_id, method_y, method_cy = METHODOLOGY_BOX
+        method_xfrm = shapes[method_id].find("p:spPr/a:xfrm", NS)
+        assert (int(method_xfrm.find("a:off", NS).attrib["y"]), int(method_xfrm.find("a:ext", NS).attrib["cy"])) == (method_y, method_cy), method_id
         for shape_id, label in QR_LABELS.items():
             assert [node.text for node in shapes[shape_id].findall(".//a:t", NS)] == [label], shape_id
         text = " ".join(node.text or "" for node in slide.findall(".//a:t", NS))

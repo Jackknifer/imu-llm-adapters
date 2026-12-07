@@ -24,7 +24,7 @@ COLORS = {
 }
 AXIS_COLORS = (COLORS["plain"], POSTER_PURPLE, COLORS["binary"])
 MOTIVATION_FRAME = (7014380, 4640858)
-ARCHITECTURE_FRAME = (7106302, 3103921)
+ARCHITECTURE_FRAME = (7106302, 4283921)
 TIME = np.arange(128) / 50
 
 
@@ -112,33 +112,34 @@ def motivation(walking, subjects, original, reversal, variances, answers, window
 
 class Diagram:
     def __init__(self):
-        width = 6.36 * ARCHITECTURE_FRAME[0] / ARCHITECTURE_FRAME[1]
-        self.figure = plt.figure(figsize=(width, 6.36))
-        self.axes = self.figure.add_axes((0, 0, 1, 1), xlim=(0, width * 100), ylim=(636, 0))
+        width = 11.60
+        height = width * ARCHITECTURE_FRAME[1] / ARCHITECTURE_FRAME[0]
+        self.figure = plt.figure(figsize=(width, height))
+        self.axes = self.figure.add_axes((0, 0, 1, 1), xlim=(0, width * 100), ylim=(height * 100, 0))
         self.axes.set_axis_off()
         self.module_labels = []
         self.icons = []
 
-    def label(self, x, y, value, size=12.4, *, align="center", bold=False, color=INK):
+    def label(self, x, y, value, size=13.0, *, align="center", bold=False, color=INK):
         return self.axes.text(x, y, value, ha=align, va="center", fontsize=size,
                               fontweight="bold" if bold else "normal", color=color, zorder=8)
 
-    def box(self, x, y, width, height, fill, *, radius=8, line=1.05, edge=INK, order=2):
+    def box(self, x, y, width, height, fill, *, radius=8, line=1.15, edge=INK, order=2):
         self.axes.add_patch(FancyBboxPatch(
             (x, y), width, height, boxstyle=f"round,pad=0,rounding_size={radius}",
             linewidth=line, edgecolor=edge, facecolor=fill, zorder=order,
         ))
 
-    def line(self, points, *, color=INK, width=1.05, dash="solid", order=4):
+    def line(self, points, *, color=INK, width=1.15, dash="solid", order=4):
         x, y = zip(*points, strict=True)
         self.axes.plot(x, y, color=color, lw=width, ls=dash, solid_capstyle="round", zorder=order)
 
     def arrow(self, *points, color=INK):
         if len(points) > 2:
-            self.line(points[:-1], color=color, width=1.12)
+            self.line(points[:-1], color=color, width=1.22)
         self.axes.add_patch(FancyArrowPatch(
-            points[-2], points[-1], arrowstyle="-|>", mutation_scale=9.5,
-            shrinkA=0, shrinkB=0, linewidth=1.12, color=color, zorder=5,
+            points[-2], points[-1], arrowstyle="-|>", mutation_scale=10.0,
+            shrinkA=0, shrinkB=0, linewidth=1.22, color=color, zorder=5,
         ))
 
     def face(self, points, fill):
@@ -151,35 +152,35 @@ class Diagram:
             "trainable": (TRAINABLE, tint(POSTER_GOLD, 0.36), "#D1BD84"),
         }
         front, top, side = colors[kind]
-        for shift, height in ((0, 29), (9, 24), (18, 20)):
-            left, upper = x + shift, y + (29 - height) / 2
-            right, lower, depth = left + 8, upper + height, 6
+        for shift, height in ((0, 28), (8, 23), (16, 19)):
+            left, upper = x + shift, y + (28 - height) / 2
+            right, lower, depth = left + 7, upper + height, 5.5
             self.face(((left, upper), (left + depth, upper - depth), (right + depth, upper - depth), (right, upper)), top)
             self.face(((right, upper), (right + depth, upper - depth), (right + depth, lower - depth), (right, lower)), side)
             self.face(((left, upper), (right, upper), (right, lower), (left, lower)), front)
 
-    def module(self, x, y, width, height, title, subtitle=None, *, kind="data", icon=False, size=13.1):
+    def module(self, x, y, width, height, title, subtitle=None, *, kind="data", icon=False, size=12.8, sub_size=10.8):
         fill = {"data": DATA, "frozen": FROZEN, "trainable": TRAINABLE}[kind]
-        self.box(x, y, width, height, fill, radius=6, line=1.0, order=3)
-        left, right = x + 5, x + width - 5
+        self.box(x, y, width, height, fill, radius=6, line=1.08, order=3)
+        left, right = x + 4, x + width - 4
         if icon:
-            self.slabs(x + 11, y + (height - 29) / 2 + 1, kind)
-            left, right = x + 52, x + width - 9
+            self.slabs(x + 9, y + (height - 28) / 2 + 1, kind)
+            left, right = x + 44, x + width - 6
         center = (left + right) / 2
-        title_label = self.label(center, y + height / 2 - (10 if subtitle else 0), title, size, bold=True)
+        title_label = self.label(center, y + height / 2 - (12 if subtitle else 0), title, size, bold=True)
         self.module_labels.append((title_label, left, y + 3, right, y + height - 3))
         if subtitle:
-            subtitle_label = self.label(center, y + height / 2 + 13, subtitle, 11.2, color=MUTED)
+            subtitle_label = self.label(center, y + height / 2 + 14, subtitle, sub_size, color=MUTED)
             self.module_labels.append((subtitle_label, left, y + 3, right, y + height - 3))
 
     def operation(self, x, y, kind):
-        self.axes.add_patch(Circle((x, y), 11, facecolor=DATA, edgecolor=INK, lw=1.05, zorder=6))
+        self.axes.add_patch(Circle((x, y), 12, facecolor=DATA, edgecolor=INK, lw=1.12, zorder=6))
         if kind == "add":
             self.line(((x - 7, y), (x + 7, y)), order=7)
             self.line(((x, y - 7), (x, y + 7)), order=7)
         elif kind == "multiply":
-            self.line(((x - 5, y - 5), (x + 5, y + 5)), order=7)
-            self.line(((x - 5, y + 5), (x + 5, y - 5)), order=7)
+            self.line(((x - 5.5, y - 5.5), (x + 5.5, y + 5.5)), order=7)
+            self.line(((x - 5.5, y + 5.5), (x + 5.5, y - 5.5)), order=7)
         else:
             raise ValueError(kind)
 
@@ -199,125 +200,125 @@ class Diagram:
 
 
 def sensor_input(d, signals, window_id, sensor_icon):
-    d.box(13, 15, 167, 560, tint(POSTER_PURPLE, 0.055), radius=13, line=1.4)
-    d.label(96.5, 43, "Sensor window", 14, bold=True)
-    d.box(27, 69, 139, 168, "white", radius=7, line=0.8, edge=EDGE, order=3)
+    d.box(8, 10, 154, 628, tint(POSTER_PURPLE, 0.055), radius=12, line=1.45)
+    d.label(85, 36, "Sensor window", 14.8, bold=True)
+    d.box(18, 60, 134, 188, "white", radius=7, line=0.85, edge=EDGE, order=3)
     with Image.open(sensor_icon) as source:
         icon = np.asarray(source.convert("RGBA"))
-    top, bottom = 79, 213
+    top, bottom = 69, 219
     half_width = (bottom - top) * icon.shape[1] / (2 * icon.shape[0])
     d.icons.append(d.axes.imshow(
-        icon, extent=(96.5 - half_width, 96.5 + half_width, bottom, top),
+        icon, extent=(85 - half_width, 85 + half_width, bottom, top),
         aspect="auto", interpolation="none", origin="upper", zorder=5,
     ))
-    d.label(96.5, 224, "Waist-mounted phone", 9.8)
+    d.label(85, 234, "Waist-mounted phone", 9.8)
 
-    d.label(96.5, 263, "Tri-axial acceleration", 11.25, bold=True)
-    d.box(26, 284, 141, 167, "white", radius=7, line=0.85, edge=EDGE, order=3)
+    d.label(85, 276, "Tri-axial acceleration", 10.6, bold=True)
+    d.box(18, 296, 134, 210, "white", radius=7, line=0.88, edge=EDGE, order=3)
     signals = np.asarray(signals, dtype=float)
     assert signals.shape == (128, 3)
     centered = signals - np.median(signals, axis=0)
     amplitude = np.max(np.abs(centered))
-    t = 43 + 115 * TIME / 2.56
-    for name, values, color, center in zip("xyz", centered.T, AXIS_COLORS, (311, 357, 403), strict=True):
-        d.line(((43, center), (158, center)), color=GRID, width=0.6, dash=(0, (3, 2)))
-        d.line(tuple(zip(t, center - values / amplitude * 20, strict=True)), color=color, width=0.8)
-        d.label(35, center, name, 9.8, bold=True, color=color)
-    d.label(43, 434, "0", 8.6)
-    d.label(157, 434, "2.56 s", 8.6, align="right")
-    d.label(96.5, 475, f"UCI HAR · {window_id}", 10, color=MUTED)
-    d.label(96.5, 509, "128 samples × 3 axes", 11.25, bold=True)
-    d.label(96.5, 533, "50 Hz · total acceleration", 9.5, color=MUTED)
+    t = 38 + 106 * TIME / 2.56
+    for name, values, color, center in zip("xyz", centered.T, AXIS_COLORS, (332, 390, 448), strict=True):
+        d.line(((38, center), (144, center)), color=GRID, width=0.65, dash=(0, (3, 2)))
+        d.line(tuple(zip(t, center - values / amplitude * 24, strict=True)), color=color, width=1.15)
+        d.label(28, center, name, 11.4, bold=True, color=color)
+    d.label(38, 488, "0", 10.0)
+    d.label(144, 488, "2.56 s", 10.0, align="right")
+    d.label(85, 535, f"UCI HAR · {window_id}", 10.4, color=MUTED)
+    d.label(85, 569, "128 samples × 3 axes", 10.5, bold=True)
+    d.label(85, 601, "50 Hz · total accel.", 10.0, color=MUTED)
 
 
 def interfaces(d, parameters):
     sections = (
-        (15, 134, "(a) Numerical text", "numeric_text"),
-        (162, 152, "(b) Soft prompt", "plain"),
-        (327, 248, "(c) Cross-attention", "cross_attention"),
+        (10, 152, "(a) Numerical text", "numeric_text"),
+        (176, 174, "(b) Soft prompt", "plain"),
+        (364, 274, "(c) Cross-attention", "cross_attention"),
     )
     for y, height, title, mode in sections:
         method_color = COLORS[mode]
-        d.box(197, y, 828, height, tint(method_color, 0.085), radius=13, line=1.4)
-        d.label(214, y + 26, title, 17.3, align="left", bold=True, color=method_color)
-        d.label(1008, y + 26, f"{parameters[mode]:,} trainable parameters", 13.0, align="right", bold=True)
+        d.box(176, y, 662, height, tint(method_color, 0.085), radius=12, line=1.45)
+        d.label(192, y + 27, title, 16.5, align="left", bold=True, color=method_color)
+        d.label(822, y + 27, f"{parameters[mode]:,} trainable params", 13.0, align="right", bold=True)
 
-    d.module(214, 65, 184, 62, "128 CSV rows", "+ activity question")
-    d.module(431, 65, 242, 62, "Frozen Qwen", "Layers 0–27", kind="frozen", icon=True)
-    d.module(854, 65, 154, 62, "6-class head", 'Readout at “?”', kind="trainable")
-    for start, end in ((180, 214), (398, 431), (673, 854)):
-        d.arrow((start, 96), (end, 96), color=COLORS["numeric_text"])
-    d.label(763, 79, 'Cached “?” vector', 11.2, color=MUTED)
+    d.module(192, 68, 172, 74, "128 CSV rows", "+ question (~2.4K tok)")
+    d.module(394, 68, 206, 74, "Frozen Qwen", "Layers 0–27", kind="frozen", icon=True)
+    d.module(694, 68, 128, 74, "6-class head", 'Readout at “?”', kind="trainable")
+    for start, end in ((162, 192), (364, 394), (600, 694)):
+        d.arrow((start, 105), (end, 105), color=COLORS["numeric_text"])
+    d.label(647, 86, 'Cached “?”', 11.4, color=MUTED)
 
-    d.module(214, 213, 192, 62, "Signal encoder", "Patch features", kind="trainable", icon=True)
-    d.module(425, 213, 109, 62, "Linear layer", "64 → 1,536", kind="trainable")
-    d.module(553, 213, 158, 62, "Soft tokens", "+ activity question")
-    d.module(730, 213, 115, 62, "Qwen", "Layers 0–27", kind="frozen")
-    d.module(864, 213, 144, 62, "6-class head", 'Readout at “?”', kind="trainable")
-    for start, end in ((180, 214), (406, 425), (534, 553), (711, 730), (845, 864)):
-        d.arrow((start, 244), (end, 244), color=COLORS["plain"])
-    d.label(214, 294, "Training options: Temporal QA suffix or a binary head", 11.6, align="left", color=MUTED)
+    d.module(192, 234, 178, 74, "Signal encoder", "Patch features", kind="trainable", icon=True)
+    d.module(382, 234, 86, 74, "Linear", "64 → 1536", kind="trainable")
+    d.module(480, 234, 114, 74, "Soft tokens", "+ question")
+    d.module(606, 234, 98, 74, "Qwen", "Layers 0–27", kind="frozen")
+    d.module(716, 234, 106, 74, "6-class", 'head (“?”)', kind="trainable")
+    for start, end in ((162, 192), (370, 382), (468, 480), (594, 606), (704, 716)):
+        d.arrow((start, 271), (end, 271), color=COLORS["plain"])
+    d.label(192, 330, "Auxiliary options: Temporal QA suffix or matched binary head", 12.2, align="left", color=MUTED)
 
-    d.module(214, 383, 120, 62, "Activity", "question")
-    d.module(357, 383, 136, 62, "Qwen", "Layers 0–23", kind="frozen")
-    d.module(214, 474, 197, 57, "Signal encoder", "Patch features", kind="trainable", icon=True)
-    d.module(577, 461, 143, 65, "Cross-attention", "See panel (d)", kind="trainable", size=12.7)
-    d.module(751, 383, 112, 62, "Qwen", "Layers 24–27", kind="frozen")
-    d.module(884, 383, 124, 62, "6-class head", 'Readout at “?”', kind="trainable")
-    d.operation(728, 414, "add")
-    d.arrow((334, 414), (357, 414), color=POSTER_PURPLE)
-    d.arrow((493, 414), (717, 414), color=POSTER_PURPLE)
-    d.arrow((521, 414), (521, 476), (577, 476), color=POSTER_PURPLE)
-    d.axes.add_patch(Circle((521, 414), 2.9, facecolor=POSTER_PURPLE, edgecolor="none", zorder=6))
-    d.arrow((180, 502), (214, 502), color=POSTER_PURPLE)
-    d.arrow((411, 502), (577, 502), color=POSTER_PURPLE)
-    d.arrow((720, 490), (728, 490), (728, 425), color=POSTER_PURPLE)
-    d.arrow((739, 414), (751, 414), color=POSTER_PURPLE)
-    d.arrow((863, 414), (884, 414), color=POSTER_PURPLE)
-    d.label(624, 397, "Residual from layer 23", 11.6, color=MUTED)
-    d.label(545, 460, "$Q$", 13)
-    d.label(490, 486, r"$K,\,V$", 13)
-    d.label(746, 474, r"$\Delta$", 13)
-    d.label(214, 552, "Signal encoder: Conv1d → GELU → average pooling → add sinusoidal position encoding", 11.8, align="left")
-    d.label(1008, 552, "$p=16$ or $8$", 11.8, align="right", color=MUTED)
+    d.module(192, 430, 96, 72, "Activity", "question")
+    d.module(306, 430, 120, 72, "Qwen", "Layers 0–23", kind="frozen")
+    d.module(192, 530, 178, 68, "Signal encoder", "Patch features", kind="trainable", icon=True)
+    d.module(456, 526, 122, 74, "Cross-attn", "See panel (d)", kind="trainable", size=12.8)
+    d.module(618, 430, 102, 72, "Qwen", "Layers 24–27", kind="frozen")
+    d.module(734, 430, 88, 72, "6-class", 'head', kind="trainable")
+    d.operation(596, 466, "add")
+    d.arrow((288, 466), (306, 466), color=POSTER_PURPLE)
+    d.arrow((426, 466), (584, 466), color=POSTER_PURPLE)
+    d.arrow((440, 466), (440, 546), (456, 546), color=POSTER_PURPLE)
+    d.axes.add_patch(Circle((440, 466), 3.0, facecolor=POSTER_PURPLE, edgecolor="none", zorder=6))
+    d.arrow((162, 564), (192, 564), color=POSTER_PURPLE)
+    d.arrow((370, 574), (456, 574), color=POSTER_PURPLE)
+    d.arrow((578, 564), (596, 564), (596, 478), color=POSTER_PURPLE)
+    d.arrow((608, 466), (618, 466), color=POSTER_PURPLE)
+    d.arrow((720, 466), (734, 466), color=POSTER_PURPLE)
+    d.label(512, 446, "Residual from layer 23", 11.8, color=MUTED)
+    d.label(426, 518, "$Q$", 13.4)
+    d.label(408, 556, r"$K,\,V$", 13.4)
+    d.label(614, 530, r"$\Delta$", 13.4)
+    d.label(192, 619, "Signal encoder: Conv1d → GELU → avg pooling → sinusoidal PE", 12.0, align="left")
+    d.label(822, 619, "$p=16$ or $8$", 12.0, align="right", color=MUTED)
 
 
 def attention_detail(d):
-    d.line(((1039, 15), (1039, 575)), width=1.05, dash=(0, (5, 4)), order=1)
-    d.box(1053, 15, 390, 560, tint(POSTER_PURPLE, 0.085), radius=13, line=1.4)
-    d.label(1248, 43, "(d) Cross-attention block", 17.3, bold=True, color=POSTER_PURPLE)
-    d.module(1086, 68, 142, 57, "Text state $H$", "Layer 23 · 1,536", kind="frozen")
-    d.module(1261, 68, 162, 57, "Signal patches $S$", "$P$ patches · 64 features")
-    d.module(1103, 158, 108, 33, "LayerNorm", size=12.1)
-    d.module(1288, 158, 108, 33, "LayerNorm", size=12.1)
-    d.module(1130, 223, 54, 37, "$W_q$", kind="trainable", size=14.5)
-    d.module(1263, 223, 54, 37, "$W_k$", kind="trainable", size=14.5)
-    d.module(1365, 223, 54, 37, "$W_v$", kind="trainable", size=14.5)
-    d.arrow((1157, 125), (1157, 158))
-    d.arrow((1342, 125), (1342, 158))
-    d.arrow((1157, 191), (1157, 223))
-    d.arrow((1342, 191), (1342, 207), (1290, 207), (1290, 223))
-    d.arrow((1342, 207), (1392, 207), (1392, 223))
-    d.axes.add_patch(Circle((1342, 207), 2.7, facecolor=INK, edgecolor="none", zorder=6))
-    d.module(1104, 302, 205, 67, r"$\mathrm{Softmax}(QK^{\mathsf{T}}/\sqrt{8})$",
-             "4 heads × 8 dimensions", size=14.0)
-    d.operation(1362, 336, "multiply")
-    d.arrow((1157, 260), (1157, 302))
-    d.arrow((1290, 260), (1290, 302))
-    d.arrow((1392, 260), (1392, 336), (1373, 336))
-    d.arrow((1309, 336), (1351, 336))
-    d.label(1141, 281, "$Q$", 13)
-    d.label(1274, 281, "$K$", 13)
-    d.label(1411, 282, "$V$", 13)
-    d.module(1214, 407, 72, 37, "$W_o$", kind="trainable", size=14.5)
-    d.arrow((1362, 347), (1362, 386), (1250, 386), (1250, 407))
-    d.operation(1250, 490, "add")
-    d.arrow((1250, 444), (1250, 479))
-    d.label(1267, 464, r"$\Delta$", 13)
-    d.arrow((1086, 96), (1070, 96), (1070, 490), (1239, 490))
-    d.label(1150, 473, "Text residual $H$", 11.7, color=MUTED)
-    d.module(1144, 526, 212, 34, "Layer 24 input · BF16", kind="frozen", size=12.5)
-    d.arrow((1250, 501), (1250, 526))
+    d.line(((850, 10), (850, 638)), width=1.1, dash=(0, (5, 4)), order=1)
+    d.box(862, 10, 290, 628, tint(POSTER_PURPLE, 0.085), radius=12, line=1.45)
+    d.label(1007, 37, "(d) Cross-attention block", 16.0, bold=True, color=POSTER_PURPLE)
+    d.module(884, 68, 114, 66, "Text $H$", "Layer 23 · 1536", kind="frozen", size=13.0, sub_size=10.6)
+    d.module(1010, 68, 130, 66, "Patches $S$", "$P$ patches · 64", size=13.0, sub_size=10.6)
+    d.module(887, 166, 108, 38, "LayerNorm", size=12.0)
+    d.module(1021, 166, 108, 38, "LayerNorm", size=12.0)
+    d.module(914, 238, 54, 42, "$W_q$", kind="trainable", size=14.8)
+    d.module(1008, 238, 54, 42, "$W_k$", kind="trainable", size=14.8)
+    d.module(1084, 238, 54, 42, "$W_v$", kind="trainable", size=14.8)
+    d.arrow((941, 134), (941, 166))
+    d.arrow((1075, 134), (1075, 166))
+    d.arrow((941, 204), (941, 238))
+    d.arrow((1075, 204), (1075, 221), (1035, 221), (1035, 238))
+    d.arrow((1075, 221), (1111, 221), (1111, 238))
+    d.axes.add_patch(Circle((1075, 221), 2.9, facecolor=INK, edgecolor="none", zorder=6))
+    d.module(888, 322, 184, 76, r"$\mathrm{Softmax}(QK^{\mathsf{T}}/\sqrt{8})$",
+             "4 heads × 8 dim", size=14.0, sub_size=11.4)
+    d.operation(1111, 360, "multiply")
+    d.arrow((941, 280), (941, 322))
+    d.arrow((1035, 280), (1035, 322))
+    d.arrow((1111, 280), (1111, 348))
+    d.arrow((1072, 360), (1099, 360))
+    d.label(924, 301, "$Q$", 13.4)
+    d.label(1018, 301, "$K$", 13.4)
+    d.label(1128, 304, "$V$", 13.4)
+    d.module(970, 440, 74, 44, "$W_o$", kind="trainable", size=14.8)
+    d.arrow((1111, 372), (1111, 418), (1007, 418), (1007, 440))
+    d.operation(1007, 534, "add")
+    d.arrow((1007, 484), (1007, 522))
+    d.label(1025, 504, r"$\Delta$", 13.4)
+    d.arrow((884, 101), (872, 101), (872, 534), (995, 534))
+    d.label(934, 514, "Text residual $H$", 11.4, color=MUTED)
+    d.module(899, 576, 216, 44, "Layer 24 input · BF16", kind="frozen", size=12.6)
+    d.arrow((1007, 546), (1007, 576))
 
 
 def architecture(window, parameters, sensor_icon):
@@ -325,13 +326,13 @@ def architecture(window, parameters, sensor_icon):
     sensor_input(diagram, window["signal_128x3"], window["window_id"], sensor_icon)
     interfaces(diagram, parameters)
     attention_detail(diagram)
-    for x, label, color in ((18, "Frozen Qwen2.5-1.5B-Instruct", FROZEN),
-                            (395, "Trainable module", TRAINABLE), (635, "Data or fixed operation", DATA)):
-        diagram.box(x, 597, 20, 15, color, radius=3, line=0.85, order=3)
-        diagram.label(x + 27, 604.5, label, 12.4, align="left")
-    diagram.operation(895, 604.5, "add")
-    diagram.label(914, 604.5, "Residual add", 12.4, align="left")
-    diagram.operation(1091, 604.5, "multiply")
-    diagram.label(1110, 604.5, "Attention weights × values", 12.4, align="left")
+    for x, label, color in ((12, "Frozen Qwen2.5-1.5B-Instruct", FROZEN),
+                            (332, "Trainable module", TRAINABLE), (534, "Data or fixed op", DATA)):
+        diagram.box(x, 661, 20, 16, color, radius=3, line=0.9, order=3)
+        diagram.label(x + 28, 669, label, 12.8, align="left")
+    diagram.operation(730, 669, "add")
+    diagram.label(750, 669, "Residual add", 12.8, align="left")
+    diagram.operation(906, 669, "multiply")
+    diagram.label(926, 669, "Attention × values", 12.8, align="left")
     diagram.verify_layout()
     return diagram.figure

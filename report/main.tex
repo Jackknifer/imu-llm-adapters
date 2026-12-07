@@ -95,35 +95,37 @@ Cross-Subject HAR, Auxiliary Supervision, and Text Retention}
 \maketitle
 
 \begin{abstract}
-Integrating continuous physical sensor streams into a frozen large language model (LLM) without eroding its general text competence remains an open design problem.
-We study UCI HAR ($50\,\mathrm{Hz}$, $2.56\,\mathrm{s}$ tri-axial smartphone accelerometry) over frozen Qwen2.5-1.5B-Instruct across 40 eight-epoch runs (two seeds; subject-disjoint splits: 17 train, 4 validation, 9 official test subjects, 2,947 windows).
-We compare serialized numerical text with similarly sized soft-prompt and late-layer residual cross-attention adapters (110,086 and 112,646 trainable parameters), alongside patch-length ablations ($p = 16 \to 8$) and same-window variability supervision through English temporal QA (\mname{QA}) or an FP32 \mname{Binary} linear head.
-Among the three sensor interfaces at $p = 16$, cross-attention achieves $0.7246$ Macro-F1 (vs.\ $0.6589$ for numerical text and $0.6087$ for plain soft prompts), with $90.09\%$ ARC-Easy accuracy and $3.12\,\mathrm{GiB}$ peak VRAM.
-At $p = 8$, plain soft prompts reach the highest activity Macro-F1 ($0.7997$ vs.\ $0.7935$), whereas cross-attention retains substantially higher ARC-Easy accuracy ($90.44\%$ vs.\ $41.84\%$; pure-text baseline $90.70\%$).
-\mname{Binary} supervision lifts 17-subject soft-prompt Macro-F1 by $+0.1219$ (to $0.7306$); \mname{QA} lowers F1 to $0.5088$ while rescuing ARC-Easy accuracy from $45.26\%$ to $80.53\%$.
-The four-question forward/reversed test scores $0.00\%$--$0.98\%$, with frequent BF16 output-logit ties observed in the highest-scoring QA run.
-Conclusions are bounded to one frozen 1.5B backbone over 8 activity-selected epochs with $50\%$ window overlap.
+Connecting smartphone accelerometers to a frozen large language model (LLM) trades off activity recognition, sequence length, and text retention.
+We evaluate UCI HAR ($50\,\mathrm{Hz}$, $2.56\,\mathrm{s}$ tri-axial acceleration) on frozen Qwen2.5-1.5B-Instruct across 40 eight-epoch runs (two seeds; subject-disjoint splits: 17 train, 4 validation, 9 official test subjects, 2,947 windows).
+We compare serialized numerical text ($2{,}327$--$2{,}455$ tokens/window) against soft-prompt and late-layer residual cross-attention adapters ($110{,}086$ and $112{,}646$ trainable parameters; 8 or 16 patches), a zero-parameter patch-stride ablation ($p = 16 \to 8$), and same-window variability supervision via English temporal QA (\mname{QA}) or an FP32 \mname{Binary} head.
+On our co-primary metrics---unseen-subject Macro-F1 and ARC-Easy retention---cross-attention reaches $0.7246$ F1 at $p = 16$ (vs.\ $0.6589$ numerical text, $0.6087$ soft prompt) with $90.09\%$ ARC-Easy accuracy and $3.12\,\mathrm{GiB}$ VRAM.
+At $p = 8$ (confirmed on validation), soft prompts reach $0.7997$ F1 vs.\ $0.7935$ for cross-attention, which keeps much higher ARC-Easy accuracy ($90.44\%$ vs.\ $41.84\%$; text-only $90.70\%$).
+\mname{Binary} raises 17-subject soft-prompt F1 by $+0.1219$ (to $0.7306$); \mname{QA} lowers F1 to $0.5088$ while lifting ARC-Easy from $45.26\%$ to $80.53\%$, and four-question reversal consistency stays at $0.00\%$--$0.98\%$ with frequent BF16 logit ties.
+Results cover one frozen 1.5B backbone trained for 8 activity-selected epochs on $50\%$-overlapping windows.
 \end{abstract}
 
 % =====================================================================
 \section{Introduction}
 % =====================================================================
 
-Wearable accelerometers record continuous motion at tens of hertz, whereas pretrained LLMs operate on discrete tokens.
-Connecting raw sensor windows to a frozen LLM enables multimodal reasoning without retraining billion-parameter backbones \citep{langer2025opentslm,li2025sensorllm}, yet numerical serialization inflates short windows to thousands of tokens while lightweight adapters risk missing gait dynamics or corrupting text generation.
-Moreover, random window splits leak subject-specific gait signatures and overstate cross-user generalization \citep{anguita2013ucihar,yuan2024ssl}.
+Wearable accelerometers sample motion continuously at tens of hertz, whereas pretrained LLMs take discrete text tokens.
+Attaching raw sensor windows to a frozen LLM lets one backbone process motion without updating its weights \citep{langer2025opentslm,li2025sensorllm}.
+However, numerical text turns a short window into thousands of tokens, while compact adapters can lose gait detail or disturb text generation.
+In addition, random window splits leak user-specific gait patterns and overstate transfer to unseen subjects \citep{anguita2013ucihar,yuan2024ssl}.
 
-Over frozen Qwen2.5-1.5B-Instruct ($1.54\mathrm{B}$ parameters \citep{qwen2024qwen25}) with subject-disjoint UCI HAR splits, we evaluate two falsifiable questions:
-\textbf{(Q1)} Under matched training windows and an eight-epoch schedule, how do numerical text, prepended soft prompts, and late-layer cross-attention trade off unseen-subject Macro-F1, data efficiency (4--17 subjects), compute, and ARC-Easy text retention \citep{clark2018arc}?
-\textbf{(Q2)} Does jointly training a soft-prompt adapter to answer English half-window variability questions (\mname{Temporal QA}) improve unseen-subject HAR over an identical-label FP32 \mname{Binary} linear head?
+Over frozen Qwen2.5-1.5B-Instruct ($1.54\mathrm{B}$ parameters \citep{qwen2024qwen25}) with subject-disjoint UCI HAR splits, we ask two questions:
+\textbf{(Q1)} Under matched training windows and an 8-epoch schedule, how do numerical text, prepended soft prompts, and late-layer cross-attention compare on unseen-subject Macro-F1, data scaling (4--17 subjects), token and memory cost, and ARC-Easy text retention \citep{clark2018arc}?
+\textbf{(Q2)} Does training a soft-prompt adapter jointly on English half-window variability questions (\mname{Temporal QA}) improve unseen-subject HAR over an FP32 \mname{Binary} linear head using the same labels?
 
-Across 40 formal runs (independently audited against raw predictions with zero mismatches), we show:
+Across 40 formal runs verified against saved per-window predictions, we find:
+{\interlinepenalty=10000
 \begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
-  \item \textbf{Cross-attention retention and efficiency:} One 4-head, 8-dim FP32 residual block inserted after layer 23 reaches $0.7246$ ($p = 16$) and $0.7935$ ($p = 8$) test Macro-F1. Its 10 runs retain $90.00\%$--$90.53\%$ ARC-Easy accuracy ($\le 1.05\%$ changed); 17-subject runs require $3.12\,\mathrm{GiB}$ VRAM at $>810\,\mathrm{win/s}$.
-  \item \textbf{Zero-parameter patch scaling:} Halving pooling stride ($p = 16 \to 8$) improves plain soft prompts by $+0.1910$ (to $0.7997$, peak $0.8127$) and cross-attention by $+0.0689$ (to $0.7935$), while exposing severe ARC-Easy collapse in soft prompts ($41.84\%$).
-  \item \textbf{Auxiliary double dissociation:} On 17 subjects, \mname{Binary} lifts soft-prompt Macro-F1 by $+0.1219$ ($0.6087 \to 0.7306$; \cls{Walking} recall $18.5\% \to 75.4\%$), whereas \mname{QA} lowers F1 ($0.5088$) yet rescues ARC-Easy accuracy from $45.26\%$ to $80.53\%$.
-  \item \textbf{Reversal failure and observed BF16 ties:} Our 4-question forward/reversed check scores $0.00\%$--$0.98\%$ ($<6.25\%$ independent random guessing). The top QA run exhibits $47.2\%$--$49.1\%$ exact BF16 \code{lm\_head} logit ties near magnitude $20$.
+  \item \textbf{Cross-attention balance and cost:} One 4-head, 8-dim FP32 residual block between layers 23 and 24 (0-indexed) reaches $0.7246$ ($p = 16$) and $0.7935$ ($p = 8$) F1 using 8--16 patches rather than $2{,}327$--$2{,}455$ tokens. All 10 runs keep $90.00\%$--$90.53\%$ ARC-Easy ($\le 1.05\%$ changed) at $3.12\,\mathrm{GiB}$ VRAM and $>810\,\mathrm{win/s}$.
+  \item \textbf{Zero-parameter patch scaling:} Halving stride ($p = 16 \to 8$) lifts soft prompts by $+0.1910$ ($0.7997$, peak $0.8127$) and cross-attention by $+0.0689$ ($0.7935$), confirmed on validation, while ARC-Easy drops to $41.84\%$ for soft prompts.
+  \item \textbf{Auxiliary dissociation:} On 17 subjects, \mname{Binary} raises soft-prompt Macro-F1 by $+0.1219$ ($0.6087 \to 0.7306$; \cls{Walking} recall $18.5\% \to 75.4\%$). \mname{QA} lowers F1 to $0.5088$ but lifts ARC-Easy accuracy from $45.26\%$ to $80.53\%$.
+  \item \textbf{Reversal failure and BF16 ties:} Our 4-question forward/reversed check scores $0.00\%$--$0.98\%$ ($<6.25\%$ independent random guessing). The top QA run has $47.2\%$--$49.1\%$ exact BF16 \code{lm\_head} logit ties near magnitude $20$.
 \end{enumerate}
+}
 
 % =====================================================================
 \section{Related Work}
@@ -196,11 +198,11 @@ At test time, our 4-question consistency test evaluates every eligible window in
 \section{Experimental Setup}
 % =====================================================================
 
-\paragraph{Strict subject-level splits and ARC-Easy protocol.}
-From UCI HAR \citep{anguita2013ucihar} ($10{,}299$ windows, 30 subjects), we sort the 21 official training subjects ascending and permute once via NumPy \code{PCG64(20261124)}: the first 4 ($\{19, 28, 1, 23\}$, $1{,}461$ windows) form validation, and the remaining 17 form nested subsets of 4, 8, 12, and 17 subjects ($1{,}376$, $2{,}762$, $4{,}194$, and $5{,}891$ windows).
-The official 9-subject test split ($\{2, 4, 9, 10, 12, 13, 18, 20, 24\}$, $2{,}947$ windows) is held out strictly until final evaluation.
-For text retention, we evaluate all 570 validation questions of ARC-Easy (\code{allenai/ai2\_arc}, revision \code{210d026f}; 1 three-, 567 four-, 2 five-choice, numeric keys mapped to A--D), sorted by \code{id} and paired without replacement with fixed unrelated windows from \code{training\_subset(4)} via \code{PCG64(20261124)}.
-Each method scores valid option tokens (\code{" A"}--\code{" E"}) via frozen \code{lm\_head} at \code{Answer:} and reports accuracy and answer-change rate relative to pure-text Qwen ($517/570 = 90.70\%$).
+\paragraph{Metrics, splits, and ARC-Easy protocol.}
+Because UCI HAR classes are unequal, our co-primary metrics are unseen-subject test Macro-F1 (two-seed mean over 9 test subjects) and ARC-Easy retention (accuracy and answer-change rate), alongside token length and GPU cost; 4-question Temporal QA checks Q2.
+From UCI HAR \citep{anguita2013ucihar} ($10{,}299$ windows, 30 subjects), we sort the 21 official training subjects and permute once via \code{PCG64(20261124)}: the first 4 ($\{19, 28, 1, 23\}$, $1{,}461$ windows) form validation, and the remaining 17 form nested subsets of 4, 8, 12, and 17 subjects ($1{,}376$, $2{,}762$, $4{,}194$, $5{,}891$ windows); the official 9-subject test split ($\{2, 4, 9, 10, 12, 13, 18, 20, 24\}$, $2{,}947$ windows) is held out until final evaluation.
+For text retention, we evaluate all 570 validation items of ARC-Easy (\code{allenai/ai2\_arc}, \code{210d026f}; 1 three-, 567 four-, 2 five-choice, numeric keys mapped to A--D), sorted by \code{id} and paired without replacement with unrelated windows from \code{training\_subset(4)} via \code{PCG64(20261124)}.
+Each method scores valid option tokens (\code{" A"}--\code{" E"}) via frozen \code{lm\_head} at \code{Answer:} against pure-text Qwen ($517/570 = 90.70\%$).
 
 \paragraph{Matched 40-run training schedule and hardware.}
 All runs use pinned Qwen2.5-1.5B-Instruct (\code{989aa798}), AdamW \citep{loshchilov2019adamw} (weight decay $0.01$; learning rate $3 \times 10^{-4}$ for encoders/adapters and $10^{-3}$ for linear heads), batch size 32, 8 epochs, and seeds $s \in \{42, 43\}$, selecting checkpoints by highest validation Macro-F1 (earliest epoch on ties).
@@ -240,12 +242,12 @@ All runs executed on an AMD Instinct MI308X VF GPU ($191.69\,\mathrm{GiB}$ HBM3,
   \end{tabular}
 \end{table}
 
-\cref{tab:main} (visualized in Appendix~\ref{app:figs}, \cref{fig:ablation}) summarizes the 17-subject official test outcomes.
-At $p = 16$, cross-attention reaches $0.7246$ Macro-F1 ($74.5\%$ accuracy), outperforming numerical text ($0.6589$, wide seed spread $0.5945$ vs.\ $0.7234$) and plain soft prompts ($0.6087$).
-Per-class recalls explain the plain soft-prompt lag at $p = 16$: \cls{Walking} recall drops to $18.5\%$ (vs.\ $88.3\%$ for cross-attention and $88.9\%$ for numerical text), while static \cls{Laying} reaches $95.0\%$.
+\cref{tab:main} (plotted in Appendix~\ref{app:figs}, \cref{fig:ablation}) summarizes the 17-subject test outcomes.
+At $p = 16$, cross-attention reaches $0.7246$ Macro-F1 ($74.5\%$ accuracy), ahead of numerical text ($0.6589$, wide seed spread $0.5945$ vs.\ $0.7234$) and plain soft prompts ($0.6087$).
+Per-class recalls explain why plain soft prompts lag at $p = 16$: \cls{Walking} recall falls to $18.5\%$ (vs.\ $88.3\%$ for cross-attention and $88.9\%$ for numerical text), while static \cls{Laying} reaches $95.0\%$.
 
-Halving pooling stride ($p = 16 \to 8$; $0.32\,\mathrm{s} \to 0.16\,\mathrm{s}$ per patch, zero added parameters) yields large gains for both adapters: plain soft prompts rise by $+0.1910$ to $0.7997$ (\cls{Walking} recall $18.5\% \to 82.0\%$, peak $0.8127$ on $s{=}43$), while cross-attention rises by $+0.0689$ to $0.7935$ (\cls{Upstairs} $46.2\% \to 62.4\%$, \cls{Downstairs} $55.1\% \to 81.7\%$).
-Shorter patches likely preserve fine temporal cues needed to separate level walking from stair gaits.
+Halving pooling stride ($p = 16 \to 8$; $0.32\,\mathrm{s} \to 0.16\,\mathrm{s}$ per patch, zero added parameters) lifts validation F1 ($0.6982 \to 0.8466$ soft prompt; $0.8039 \to 0.8665$ cross-attention) and test F1: soft prompts gain $+0.1910$ to $0.7997$ (\cls{Walking} $18.5\% \to 82.0\%$, peak $0.8127$ on $s{=}43$), and cross-attention gains $+0.0689$ to $0.7935$ (\cls{Upstairs} $46.2\% \to 62.4\%$, \cls{Downstairs} $55.1\% \to 81.7\%$).
+Both $p = 8$ adapters beat numerical text by $0.13$--$0.14$ F1 using 16 patches instead of $2{,}327$--$2{,}455$ tokens, likely by keeping finer stride cues separating walking from stairs.
 
 \subsection{Data Efficiency and Subject Generalization}
 
@@ -258,28 +260,28 @@ Shorter patches likely preserve fine temporal cues needed to separate level walk
 \end{figure}
 
 \cref{fig:scaling} tracks unseen-subject scaling from 4 to 17 training subjects.
-Cross-attention ($p = 16$) climbs monotonically from $0.5740$ (4 subjects) $\to 0.6601$ (8) $\to 0.6829$ (12) $\to 0.7246$ (17) with narrow seed spread ($\le 0.042$).
-Numerical text performs well at 8--12 subjects ($0.6646, 0.7141$) but becomes unstable at 17 subjects ($s{=}42$ falls to $0.5945$ as \cls{Standing} recall drops to $20.1\%$).
-Plain soft prompts lag at 4--8 subjects ($0.4076, 0.4327$) before jumping at 12 subjects ($0.6020$).
-Across the 9 held-out test subjects (Appendix~\ref{app:figs}, \cref{fig:confsubj}), matched-$p = 16$ cross-attention outperforms plain soft prompts on 8 of 9 subjects (mean $0.6914$, range $0.5427$ on S9 to $0.8225$ on S24; at $p = 8$, mean $0.7694$, peak $0.9506$ on S24).
+Cross-attention ($p = 16$) rises steadily from $0.5740$ (4 subjects) $\to 0.6601$ (8) $\to 0.6829$ (12) $\to 0.7246$ (17) with narrow seed spread ($\le 0.042$).
+Numerical text is a strong baseline at 8--12 subjects ($0.6646$, and $0.7141$ at 12 subjects, above $p = 16$ cross-attention), but becomes seed-sensitive at 17 subjects ($s{=}42$ drops to $0.5945$ as \cls{Standing} recall falls to $20.1\%$).
+Plain soft prompts trail at 4--8 subjects ($0.4076, 0.4327$) before rising at 12 subjects ($0.6020$).
+Across the 9 held-out test subjects (Appendix~\ref{app:figs}, \cref{fig:confsubj}), matched-$p = 16$ cross-attention beats plain soft prompts on 8 of 9 subjects (mean $0.6914$, range $0.5427$ on S9 to $0.8225$ on S24; at $p = 8$, mean $0.7694$, peak $0.9506$ on S24).
 
-\subsection{Text Retention, Auxiliary Double Dissociation, and Compute Efficiency}
+\subsection{Text Retention, Auxiliary Dissociation, and Compute Cost}
 
-\cref{fig:tqaarc} (right) reveals the sharpest operational contrast.
-Pure-text frozen Qwen scores $90.70\%$ ($517/570$) on ARC-Easy; prepending 128 CSV rows reduces accuracy to $86.32\%$ ($8.07\%$ changed).
-Prepending plain soft prompts severely disrupts \code{lm\_head}: 17-subject $p = 16$ drops to $45.26\%$ ($28.07\% / 62.46\%$; $55.00\%$ changed) and $p = 8$ falls to $41.84\%$ ($58.60\%$ changed).
-Cross-attention retains $90.00\%$--$90.53\%$ across \emph{all 10 runs} (4--17 subjects, $p \in \{16, 8\}$), altering only 2--6 of 570 answers ($0.35\%$--$1.05\%$; $0.44\%$ at 17-subject $p = 8$). Because its residual enters after layer~23, layers 0--23 process text undisturbed, offering a plausible mechanism for this retention.
+\cref{fig:tqaarc} (right) shows the largest separation among interfaces.
+Pure-text frozen Qwen scores $90.70\%$ ($517/570$) on ARC-Easy; prepending 128 CSV rows lowers accuracy to $86.32\%$ ($8.07\%$ changed).
+Prepending plain soft prompts strongly disrupts \code{lm\_head}: 17-subject $p = 16$ drops to $45.26\%$ ($28.07\% / 62.46\%$; $55.00\%$ changed) and $p = 8$ drops to $41.84\%$ ($58.60\%$ changed).
+Cross-attention keeps $90.00\%$--$90.53\%$ across \emph{all 10 runs} (4--17 subjects, $p \in \{16, 8\}$), changing only 2--6 of 570 answers ($0.35\%$--$1.05\%$; $0.44\%$ at 17-subject $p = 8$). Because the residual enters between layers 23 and 24, layers 0--23 process text undisturbed.
 
-Comparing the same-window auxiliary controls (\mname{QA} vs.\ \mname{Binary} vs.\ plain, $p = 16$) reveals a crisp \emph{double dissociation}:
+Comparing the two same-window auxiliary controls (\mname{QA} vs.\ \mname{Binary} vs.\ plain, $p = 16$) shows a clear dissociation between activity F1 and text retention:
 \begin{itemize}[leftmargin=1.35em,itemsep=1.2pt,topsep=2pt]
-  \item \textbf{Activity F1:} At 4 subjects, gaps are small ($\Delta_{\mathrm{QA}} = -0.0005$, $\Delta_{\mathrm{Bin}} = +0.0218$ relative to plain). At 17 subjects, \mname{Binary} lifts soft-prompt Macro-F1 by $+0.1219$ ($0.6087 \to 0.7306$; $s{=}42$: $+0.1468$, $s{=}43$: $+0.0970$), raising \cls{Walking} recall from $18.5\%$ to $75.4\%$ and exceeding $p = 16$ cross-attention ($0.7246$). \mname{Temporal QA} reaches $0.5088$ mean F1 ($\Delta_{\mathrm{QA}} = -0.0999$; $s{=}42$ selects epoch~3 at $0.4107$, $s{=}43$ scores $0.6070$).
-  \item \textbf{Text retention:} \mname{Temporal QA} recovers 17-subject ARC-Easy accuracy from $45.26\%$ (plain) to $80.53\%$ (answer changes $55.00\% \to 17.28\%$; $80.4\%$--$84.0\%$ across all four scales). QA gradients flow through frozen \code{lm\_head}, whereas plain and \mname{Binary} train separate linear heads (\mname{Binary}: $70.53\%$ ARC-Easy), pointing to language-space regularization as a plausible factor.
+  \item \textbf{Activity F1:} At 4 subjects, gaps are small ($\Delta_{\mathrm{QA}} = -0.0005$, $\Delta_{\mathrm{Bin}} = +0.0218$ relative to plain). At 17 subjects, \mname{Binary} raises soft-prompt Macro-F1 by $+0.1219$ ($0.6087 \to 0.7306$; $s{=}42$: $+0.1468$, $s{=}43$: $+0.0970$), lifting \cls{Walking} recall from $18.5\%$ to $75.4\%$ and matching $p = 16$ cross-attention ($0.7246$). \mname{Temporal QA} reaches $0.5088$ mean F1 ($\Delta_{\mathrm{QA}} = -0.0999$; $s{=}42$ selects epoch~3 at $0.4107$, $s{=}43$ scores $0.6070$).
+  \item \textbf{Text retention:} \mname{Temporal QA} brings 17-subject ARC-Easy accuracy from $45.26\%$ (plain) up to $80.53\%$ (answer changes $55.00\% \to 17.28\%$; $80.4\%$--$84.0\%$ across all four scales). QA gradients pass through frozen \code{lm\_head}, whereas plain and \mname{Binary} train separate linear heads (\mname{Binary}: $70.53\%$ ARC-Easy), which may act as language-space regularization.
 \end{itemize}
 
-\paragraph{Compute and memory footprint.}
-Among 17-subject adapters on MI308X (\cref{tab:main}), cross-attention achieves the highest throughput and lowest peak VRAM: 8 epochs complete in $59$--$60\,\mathrm{s}$ ($812$--$817\,\mathrm{win/s}$) at $3.12\,\mathrm{GiB}$ for both $p = 16$ and $p = 8$, since layers 0--23 process only 8 text tokens.
+\paragraph{Token length, memory, and speed.}
+Among 17-subject adapters on MI308X (\cref{tab:main}), cross-attention is fastest and uses the least VRAM: 8 epochs finish in $59$--$60\,\mathrm{s}$ ($812$--$817\,\mathrm{win/s}$) at $3.12\,\mathrm{GiB}$ for both $p = 16$ and $p = 8$, because layers 0--23 see only the 8 text tokens.
 Soft prompts prepend 8--16 tokens across all 28 layers ($486$--$537\,\mathrm{win/s}$, $4.05$--$4.62\,\mathrm{GiB}$), and adding 20 \mname{QA} suffix tokens slows training to $372\,\mathrm{win/s}$ at $5.32\,\mathrm{GiB}$.
-Numerical text trains its CPU head in $1.3\,\mathrm{s}$ but incurs $662\,\mathrm{s}$ of GPU feature extraction ($530.3\,\mathrm{s}$ train $+ 131.6\,\mathrm{s}$ validation; $266.6\,\mathrm{s}$ test) at $4.21\,\mathrm{GiB}$.
+Numerical text fits its CPU head in $1.3\,\mathrm{s}$ after $662\,\mathrm{s}$ of GPU feature extraction ($530.3\,\mathrm{s}$ train $+ 131.6\,\mathrm{s}$ validation; $266.6\,\mathrm{s}$ test) at $4.21\,\mathrm{GiB}$, and consumes $2{,}327$--$2{,}455$ tokens per window.
 
 % =====================================================================
 \section{Failures, Limitations, and Conclusion}
@@ -305,14 +307,13 @@ On \code{test:520} (\cref{fig:cases}c, \cref{tab:tqa_case}), two of \mname{QA}'s
 These patterns show weak sensitivity to temporal order and wording; BF16 output precision may contribute to ties, though isolating its causal effect requires a precision-controlled experiment.
 
 \paragraph{Limitations and conclusion.}
-Four caveats bound our findings:
-(1)~\emph{Window overlap:} Adjacent UCI HAR windows overlap by $50\%$, creating within-subject correlation despite strict subject disjointness.
-(2)~\emph{Subject/window co-scaling:} Scaling subjects ($4 \to 17$) simultaneously grows window count ($1{,}376 \to 5{,}891$), measuring data collection efficiency rather than subject diversity at fixed sample size.
-(3)~\emph{ARC-Easy scope:} Pairing ARC-Easy with unrelated sensor windows stress-tests text interference rather than sensor-grounded open QA.
-(4)~\emph{Single backbone and horizon:} Results cover one frozen $1.5\mathrm{B}$ LLM over 8 activity-selected epochs; longer schedules, FP32 \code{lm\_head} casting, or QA-selected checkpoints could alter \mname{Temporal QA} behavior.
+Four scope limits apply:
+(1)~\emph{Window overlap:} Adjacent UCI HAR windows overlap by $50\%$, creating within-subject correlation despite subject-disjoint splits.
+(2)~\emph{Subject/window co-scaling:} Growing training subjects ($4 \to 17$) also grows window count ($1{,}376 \to 5{,}891$), measuring data-collection scaling rather than subject diversity at fixed sample size.
+(3)~\emph{ARC-Easy scope:} Pairing ARC-Easy with unrelated windows tests text interference, not sensor-grounded open QA.
+(4)~\emph{Single backbone and horizon:} Results cover one frozen $1.5\mathrm{B}$ LLM over 8 activity-selected epochs; longer training, FP32 \code{lm\_head} casting, or QA-selected checkpoints could change \mname{Temporal QA} outcomes.
 
-At $p = 8$, plain soft prompts reach the highest mean activity Macro-F1 ($0.7997$), while cross-attention achieves nearly matching F1 ($0.7935$) alongside markedly stronger ARC-Easy retention ($90.44\%$ vs.\ $41.84\%$), lower peak VRAM ($3.12\,\mathrm{GiB}$), and higher throughput ($812\,\mathrm{win/s}$).
-At 17 subjects and $p = 16$, FP32 \mname{Binary} lifts soft-prompt HAR by $+0.1219$ F1, whereas \mname{Temporal QA} improves ARC-Easy by $35.3$ percentage points while scoring below $1\%$ on four-question reversal consistency.
+Numerical text is a competitive baseline at 8--12 subjects, but requires $2{,}327$--$2{,}455$ tokens per window and degrades on one 17-subject seed. At $p = 8$, plain soft prompts reach the highest activity Macro-F1 ($0.7997$), while cross-attention nearly matches it ($0.7935$) with much stronger ARC-Easy retention ($90.44\%$ vs.\ $41.84\%$), lower VRAM ($3.12\,\mathrm{GiB}$), and higher throughput ($812\,\mathrm{win/s}$). At 17 subjects and $p = 16$, FP32 \mname{Binary} lifts soft-prompt HAR by $+0.1219$ F1, whereas \mname{Temporal QA} raises ARC-Easy by $35.3$ points while staying below $1\%$ on four-question reversal consistency.
 
 % =====================================================================
 % Back matter (excluded from 6-page main text limit)
@@ -435,7 +436,7 @@ We thank the CSC5051 teaching team at The Chinese University of Hong Kong, Shenz
 \clearpage
 \section{Complete 40-Run Formal Results Archive}
 \label{app:all40}
-\cref{tab:all40} archives all 40 formal runs directly from \code{results.csv} in a compact portrait layout for complete traceability.
+\cref{tab:all40} lists all 40 formal runs from \code{results.csv} in a single-page portrait layout.
 
 \begin{table}[htbp]
   \centering

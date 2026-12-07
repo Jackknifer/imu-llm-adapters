@@ -928,13 +928,13 @@ def cases_figure(cases, directory):
         (
             correct,
             "(a) Correct: Downstairs",
-            f"test:755 · S9 · p={correct['probabilities'][correct['pred_activity']]:.3f}",
+            f"test:755 · S9 · $\\hat{{P}}={correct['probabilities'][correct['pred_activity']]:.3f}$",
             False,
         ),
         (
             error,
             "(b) Upstairs $\\rightarrow$ Walking",
-            f"test:878 · S9 · p={error['probabilities'][error['pred_activity']]:.3f}",
+            f"test:878 · S9 · $\\hat{{P}}={error['probabilities'][error['pred_activity']]:.3f}$",
             False,
         ),
         (

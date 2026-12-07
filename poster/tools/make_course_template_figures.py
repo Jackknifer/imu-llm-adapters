@@ -21,7 +21,7 @@ from har.data import ACTIVITY_NAMES, load_test_data, load_training_data
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "runs/poster-course-template/assets"
-SOURCES = ROOT / "poster/assets/course-template"
+SOURCES = ROOT / "poster/assets"
 DPI = 400
 SIZES = [4, 8, 12, 17]
 FILLS = {mode: tint(color, 0.37) for mode, color in COLORS.items()}
@@ -261,7 +261,10 @@ def main():
         "test_windows": temporal["total_test_windows"],
         "arc_questions": arc["count"],
         "text_only_arc": arc["text_only"]["accuracy"],
+        "numeric_f1": average(rows, "numeric_text", "test_macro_f1", ""),
+        "soft_p16_f1": average(rows, "plain", "test_macro_f1", "16"),
         "soft_p8_f1": average(rows, "plain", "test_macro_f1", "8"),
+        "soft_p8_arc": average(rows, "plain", "arc_accuracy", "8"),
         "cross_p8_f1": average(rows, "cross_attention", "test_macro_f1", "8"),
         "cross_p8_arc": average(rows, "cross_attention", "arc_accuracy", "8"),
         "cross_p16_f1": average(rows, "cross_attention", "test_macro_f1"),

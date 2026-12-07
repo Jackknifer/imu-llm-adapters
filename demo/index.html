@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fdfcfa">
-  <meta name="description" content="Interactive companion for CSC5051 B12 comparing numerical text, soft prompts, and late-layer cross-attention on Qwen2.5-1.5B-Instruct over UCI HAR and ARC-Easy.">
+  <meta name="description" content="Interactive data explorer for CSC5051 B12 comparing numerical text, soft prompts, and late-layer cross-attention on Qwen2.5-1.5B-Instruct over UCI HAR and ARC-Easy.">
   <title>Teaching a Frozen LLM to Read Accelerometers · CSC5051 B12</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%235e2b7a'/%3E%3Cpath d='M4 18h5l3-10 5 17 4-14 3 7h4' fill='none' stroke='%23f3e8aa' stroke-width='2.1'/%3E%3C/svg%3E">
   <link rel="preload" href="./data/demo_data.json" as="fetch" crossorigin="anonymous">
@@ -35,7 +35,7 @@
   </header>
 
   <section class="wrap paper-header" id="paper-header" aria-label="Paper summary">
-    <p class="kicker mono" data-i18n="kicker">COURSE PROJECT COMPANION · UCI HAR &amp; ARC-EASY</p>
+    <p class="kicker mono" data-i18n="kicker">CUHK-SZ · CSC5051 B12 · UCI HAR &amp; ARC-EASY</p>
     <h1 data-i18n="paperTitle">Teaching a Frozen LLM to Read Accelerometers</h1>
     <p class="subtitle" data-i18n="paperSubtitle">Comparing Numerical Text, Soft Prompts, and Late-Layer Cross-Attention on Qwen2.5-1.5B-Instruct</p>
     <div class="author-bar">
@@ -47,7 +47,7 @@
     <div class="summary-strip" role="region" aria-label="Key verified findings">
       <div class="finding">
         <span class="finding-label" data-i18n="kpiF1Label">Cross-Attention Activity F1</span>
-        <strong class="finding-value" id="hero-f1">79.35%</strong>
+        <strong class="finding-value" id="hero-f1">0.7935</strong>
         <span class="finding-sub" data-i18n="kpiF1Sub">p=8 · 17 subjects · 2-seed mean</span>
       </div>
       <div class="finding">
@@ -58,7 +58,7 @@
       <div class="finding">
         <span class="finding-label" data-i18n="kpiMemLabel">Peak Training VRAM</span>
         <strong class="finding-value"><span id="hero-memory">3.12</span> <small>GiB</small></strong>
-        <span class="finding-sub" data-i18n="kpiMemSub">vs. 4.62 GiB soft prompt (p=8)</span>
+        <span class="finding-sub" data-i18n="kpiMemSub">812 win/s · vs. 4.62 GiB soft prompt</span>
       </div>
     </div>
   </section>
@@ -96,7 +96,7 @@
     <section id="overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0" hidden>
       <header class="sec-head">
         <h2 data-i18n="ovTitle">Activity recognition vs. text retention</h2>
-        <p class="lede" data-i18n="ovLede">Each configuration adapts the same frozen Qwen2.5-1.5B-Instruct backbone to smartphone accelerometer windows while preserving zero-shot science question answering.</p>
+        <p class="lede" data-i18n="ovLede">Co-primary metrics are unseen-subject activity macro-F1 (six unequal classes) and ARC-Easy retention, weighed against sequence length and GPU cost. Numerical text is a strong high-token baseline (2,327–2,455 tokens/window); p=8 is a zero-parameter patch-stride ablation confirmed on validation.</p>
       </header>
 
       <figure class="editorial-figure trade-layout">
@@ -170,7 +170,7 @@
     <section id="retention" role="tabpanel" aria-labelledby="tab-retention" tabindex="0" hidden>
       <header class="sec-head">
         <h2 data-i18n="retTitle">Does adding the sensor change science answers?</h2>
-        <p class="lede" data-i18n="retLede">Each ARC-Easy validation item is paired with an unrelated training accelerometer window. A non-intrusive sensor interface should leave the frozen LLM's answer unchanged.</p>
+        <p class="lede" data-i18n="retLede">Each ARC-Easy validation item is paired with an unrelated training accelerometer window. Attaching a sensor adapter should leave the frozen LLM's answers on unrelated text questions unchanged.</p>
       </header>
 
       <div class="retention-layout">
