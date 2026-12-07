@@ -23,7 +23,7 @@ COLORS = {
     "text_only": "#403747",
 }
 AXIS_COLORS = (COLORS["plain"], POSTER_PURPLE, COLORS["binary"])
-MOTIVATION_FRAME = (7014380, 4640858)
+MOTIVATION_FRAME = (7014380, 5560858)
 ARCHITECTURE_FRAME = (7106302, 4283921)
 TIME = np.arange(128) / 50
 
@@ -66,16 +66,16 @@ def signal_plot(axis, signal, limits, halves=None):
 
 def motivation(walking, subjects, original, reversal, variances, answers, window):
     fig = plt.figure(figsize=tuple(extent / 914400 for extent in MOTIVATION_FRAME))
-    a, b, c, d = [fig.add_axes((x, y, 0.423, 0.313)) for x, y in (
-        (0.087, 0.573), (0.557, 0.573), (0.087, 0.097), (0.557, 0.097),
+    a, b, c, d = [fig.add_axes((x, y, 0.423, 0.338)) for x, y in (
+        (0.087, 0.562), (0.557, 0.562), (0.087, 0.088), (0.557, 0.088),
     )]
-    fig.text(0.087, 0.985, "(a) The same activity across two people", fontsize=15.5, weight="bold", va="top")
-    fig.text(0.087, 0.518, "(b) Which half has greater variability?", fontsize=15.5, weight="bold", va="top")
+    fig.text(0.087, 0.986, "(a) The same activity across two people", fontsize=15.5, weight="bold", va="top")
+    fig.text(0.087, 0.506, "(b) Which half has greater variability?", fontsize=15.5, weight="bold", va="top")
     activity = window["activity"].removeprefix("WALKING_").replace("_", " ").capitalize()
-    fig.text(0.98, 0.510, f"{window['window_id']} · S{window['subject_id']} · {activity}",
+    fig.text(0.98, 0.499, f"{window['window_id']} · S{window['subject_id']} · {activity}",
              fontsize=11.5, ha="right", va="top", color=MUTED)
     handles = [Line2D([0], [0], color=color, lw=1.75) for color in AXIS_COLORS]
-    fig.legend(handles, ["x-axis", "y-axis", "z-axis"], loc="upper right", bbox_to_anchor=(0.98, 0.987),
+    fig.legend(handles, ["x-axis", "y-axis", "z-axis"], loc="upper right", bbox_to_anchor=(0.98, 0.988),
                ncols=3, borderaxespad=0, handlelength=1.4, handletextpad=0.4, columnspacing=0.85,
                borderpad=0.38, fontsize=11, facecolor=tint(POSTER_PURPLE, 0.035), edgecolor=GRID)
 
@@ -83,16 +83,16 @@ def motivation(walking, subjects, original, reversal, variances, answers, window
     for axis, record, signal in zip((a, b), subjects, walking, strict=True):
         signal_plot(axis, signal, walking_limits)
         group = {"train": "Training", "validation": "Validation"}[record["split"]]
-        axis.text(0, 1.035, f"{group} S{record['subject_id']} · Walking · {record['window_id']}",
+        axis.text(0, 1.028, f"{group} S{record['subject_id']} · Walking · {record['window_id']}",
                   transform=axis.transAxes, fontsize=12.5, weight="bold", va="bottom")
 
-    limits = signal_limits((original,), top=0.27)
+    limits = signal_limits((original,), top=0.25)
     variance_labels = []
     for axis, signal, halves, order, answer in zip(
             (c, d), (original, reversal), variances, ("Original", "Reversed"), answers, strict=True):
         labels = signal_plot(axis, signal, limits, halves=halves)
         variance_labels.append((axis, labels, signal.max()))
-        axis.text(0, 1.035, f"{order} order · Answer {answer}", transform=axis.transAxes,
+        axis.text(0, 1.028, f"{order} order · Answer {answer}", transform=axis.transAxes,
                   fontsize=12.5, weight="bold", va="bottom")
         axis.set_xlabel("Time (s)", fontsize=11.5, weight="bold", labelpad=2)
     for axis in (a, c):

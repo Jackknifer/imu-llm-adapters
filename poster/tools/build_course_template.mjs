@@ -31,6 +31,11 @@ function setText(node, text) {
 
 const METHODOLOGY_EXPAND_EMU = 1180000;
 const METHODOLOGY_GAP_EMU = 195000;
+const INTRO_SHRINK_EMU = 1220000;
+const MOTIVATION_FIG_EXPAND_EMU = 920000;
+const MOTIVATION_TEXT_SHIFT_EMU = 300000;
+const RESIZED_IDS = new Set(['89', '99', '101', '109', '114', '115']);
+const INSET_IDS = new Set(['90', '99', '101']);
 
 function contentSignature(node) {
   if (node.name === 'a:t') return { ...node, elements: [] };
@@ -41,11 +46,21 @@ function contentSignature(node) {
         .filter(child => !descendants(child, 'p:cNvPr').some(properties => properties.attributes.id === '116'))
         .map(child => {
           const id = descendants(child, 'p:cNvPr')[0]?.attributes?.id;
-          if (id === '109' || id === '101') {
+          if (RESIZED_IDS.has(id) || INSET_IDS.has(id)) {
             const copy = structuredClone(child);
-            const xfrm = descendants(copy, 'a:xfrm')[0];
-            descendants(xfrm, 'a:off')[0].attributes.y = 'NORMALIZED';
-            descendants(xfrm, 'a:ext')[0].attributes.cy = 'NORMALIZED';
+            if (RESIZED_IDS.has(id)) {
+              const xfrm = descendants(copy, 'a:xfrm')[0];
+              descendants(xfrm, 'a:off')[0].attributes.y = 'NORMALIZED';
+              descendants(xfrm, 'a:ext')[0].attributes.cy = 'NORMALIZED';
+            }
+            if (INSET_IDS.has(id)) {
+              const bpr = descendants(copy, 'a:bodyPr')[0];
+              if (bpr?.attributes) {
+                for (const key of ['lIns', 'rIns', 'tIns', 'bIns']) {
+                  if (key in bpr.attributes) bpr.attributes[key] = 'NORMALIZED';
+                }
+              }
+            }
             return contentSignature(copy);
           }
           return contentSignature(child);
@@ -156,11 +171,12 @@ const motivationBody = structuredClone(shapes.get('101'));
 const motivationProperties = descendants(motivationBody, 'p:cNvPr')[0];
 motivationProperties.attributes = structuredClone(descendants(motivationPlaceholder, 'p:cNvPr')[0].attributes);
 const motivationFrame = descendants(motivationBody, 'a:xfrm')[0];
-descendants(motivationFrame, 'a:off')[0].attributes = structuredClone(position);
-descendants(motivationFrame, 'a:ext')[0].attributes = { cx: String(motivationWidth), cy: String(Number(qrPosition.y) - Number(position.y) - 20 * 12700) };
+const motivationTextY = Number(position.y) - MOTIVATION_TEXT_SHIFT_EMU;
+descendants(motivationFrame, 'a:off')[0].attributes = { x: String(position.x), y: String(motivationTextY) };
+descendants(motivationFrame, 'a:ext')[0].attributes = { cx: String(motivationWidth), cy: String(Number(qrPosition.y) - motivationTextY - 20 * 12700) };
 const motivationText = descendants(motivationBody, 'p:txBody')[0];
 const bodyProperties = structuredClone(descendants(motivationText, 'a:bodyPr')[0]);
-bodyProperties.attributes = { ...bodyProperties.attributes, wrap: 'square', lIns: '0', rIns: '0', tIns: '25400', bIns: '25400', anchor: 't' };
+bodyProperties.attributes = { ...bodyProperties.attributes, wrap: 'square', lIns: '114300', rIns: '114300', tIns: '101600', bIns: '88900', anchor: 't' };
 bodyProperties.elements = [element('a:noAutofit')];
 const paragraphPrototype = descendants(shapes.get('101'), 'a:p')[2];
 const runProperties = descendants(paragraphPrototype, 'a:rPr')[0];
@@ -200,6 +216,32 @@ const methodBottom = Number(methodOff.y) + Number(methodExt.cy);
 const newMethodY = Number(archOff.y) + newArchCy + METHODOLOGY_GAP_EMU;
 methodOff.y = String(newMethodY);
 methodExt.cy = String(methodBottom - newMethodY);
+
+// Rebalance left column: tighten Introduction bottom blank space and expand Motivation figure upward
+const introExt = descendants(shapes.get('99'), 'a:ext')[0].attributes;
+introExt.cy = String(Number(introExt.cy) - INTRO_SHRINK_EMU);
+const motBannerOff = descendants(shapes.get('114'), 'a:off')[0].attributes;
+motBannerOff.y = String(Number(motBannerOff.y) - INTRO_SHRINK_EMU);
+const motBoxFrame = descendants(shapes.get('89'), 'a:xfrm')[0];
+const motBoxOff = descendants(motBoxFrame, 'a:off')[0].attributes;
+const motBoxExt = descendants(motBoxFrame, 'a:ext')[0].attributes;
+motBoxOff.y = String(Number(motBoxOff.y) - INTRO_SHRINK_EMU);
+motBoxExt.cy = String(Number(motBoxExt.cy) + INTRO_SHRINK_EMU);
+const motFigFrame = descendants(shapes.get('115'), 'a:xfrm')[0];
+const motFigOff = descendants(motFigFrame, 'a:off')[0].attributes;
+const motFigExt = descendants(motFigFrame, 'a:ext')[0].attributes;
+motFigOff.y = String(Number(motFigOff.y) - INTRO_SHRINK_EMU);
+motFigExt.cy = String(Number(motFigExt.cy) + MOTIVATION_FIG_EXPAND_EMU);
+
+// Add comfortable inner padding so text never crowds or touches yellow borders
+for (const [id, insets] of [
+  ['99', { lIns: '114300', rIns: '114300', tIns: '127000', bIns: '101600' }],
+  ['101', { lIns: '114300', rIns: '114300', tIns: '127000', bIns: '101600' }],
+  ['90', { lIns: '114300', rIns: '114300', bIns: '101600' }],
+]) {
+  const bpr = descendants(shapes.get(id), 'a:bodyPr')[0];
+  bpr.attributes = { ...bpr.attributes, ...insets };
+}
 
 const shapeTree = descendants(slide, 'p:spTree')[0];
 shapeTree.elements[shapeTree.elements.indexOf(motivationPlaceholder)] = motivationBody;

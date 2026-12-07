@@ -22,9 +22,16 @@ PICTURES = {
     "ppt/media/image3.png": ("117", 1002959, 1002959),
     "ppt/media/image5.png": ("119", 1002959, 1002959),
     "ppt/media/image6.png": ("110", 6854917, 2255590),
-    "ppt/media/image7.png": ("115", 7014380, 4640858),
+    "ppt/media/image7.png": ("115", 7014380, 5560858),
 }
-METHODOLOGY_BOX = ("101", 8086466, 5085597)
+ADJUSTED_SHAPES = {
+    "89": (11051033, 9840800),
+    "99": (3668700, 6212200),
+    "101": (8086466, 5085597),
+    "114": (10280391, 638700),
+}
+RESIZED_IDS = {"89", "99", "101", "109", "114", "115"}
+INSET_IDS = {"90", "99", "101"}
 QR_LABELS = {"118": "Interactive Demo", "120": "GitHub Code"}
 MUTABLE_PARTS = {
     "ppt/slides/slide1.xml",
@@ -50,10 +57,17 @@ def remove_text(node):
         shape_id = properties.attrib["id"]
         if shape_id == "116":
             tree.remove(shape)
-        elif shape_id in {"109", "101"}:
-            xfrm = shape.find(".//a:xfrm", NS)
-            xfrm.find("a:off", NS).attrib["y"] = "NORMALIZED"
-            xfrm.find("a:ext", NS).attrib["cy"] = "NORMALIZED"
+        else:
+            if shape_id in RESIZED_IDS:
+                xfrm = shape.find(".//a:xfrm", NS)
+                xfrm.find("a:off", NS).attrib["y"] = "NORMALIZED"
+                xfrm.find("a:ext", NS).attrib["cy"] = "NORMALIZED"
+            if shape_id in INSET_IDS:
+                bpr = shape.find(".//a:bodyPr", NS)
+                if bpr is not None:
+                    for key in ("lIns", "rIns", "tIns", "bIns"):
+                        if key in bpr.attrib:
+                            bpr.attrib[key] = "NORMALIZED"
     return result
 
 
@@ -116,9 +130,9 @@ def verify(path):
         assert signature(original_relationships) == signature(relationships), "模板关系发生额外变化"
         filled_images = verify_pictures(source, output, slide, relationships)
         shapes = {shape.find("p:nvSpPr/p:cNvPr", NS).attrib["id"]: shape for shape in slide.findall("p:cSld/p:spTree/p:sp", NS)}
-        method_id, method_y, method_cy = METHODOLOGY_BOX
-        method_xfrm = shapes[method_id].find("p:spPr/a:xfrm", NS)
-        assert (int(method_xfrm.find("a:off", NS).attrib["y"]), int(method_xfrm.find("a:ext", NS).attrib["cy"])) == (method_y, method_cy), method_id
+        for shape_id, (expected_y, expected_cy) in ADJUSTED_SHAPES.items():
+            xfrm = shapes[shape_id].find("p:spPr/a:xfrm", NS)
+            assert (int(xfrm.find("a:off", NS).attrib["y"]), int(xfrm.find("a:ext", NS).attrib["cy"])) == (expected_y, expected_cy), shape_id
         for shape_id, label in QR_LABELS.items():
             assert [node.text for node in shapes[shape_id].findall(".//a:t", NS)] == [label], shape_id
         text = " ".join(node.text or "" for node in slide.findall(".//a:t", NS))
