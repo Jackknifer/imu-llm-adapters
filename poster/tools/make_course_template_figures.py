@@ -146,8 +146,8 @@ def make_motivation():
 
 def make_activity(rows):
     fig = plt.figure(figsize=(6854917 / 914400, 2255590 / 914400))
-    ax = fig.add_axes((0.089, 0.288, 0.441, 0.531))
-    patches_ax = fig.add_axes((0.631, 0.288, 0.354, 0.531))
+    ax = fig.add_axes((0.068, 0.288, 0.456, 0.531))
+    patches_ax = fig.add_axes((0.625, 0.288, 0.360, 0.531))
     for mode in ("numeric_text", "plain", "qa", "binary", "cross_attention"):
         patch = "" if mode == "numeric_text" else "16"
         sizes = [4, 17] if mode == "binary" else SIZES
@@ -182,7 +182,7 @@ def make_activity(rows):
         axis.set_axisbelow(True)
         axis.grid(axis="y", color=GRID, ls=(0, (4, 3)), lw=0.68)
         axis.tick_params(labelsize=9.5, pad=2)
-    fig.legend(*ax.get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.53, 0.009),
+    fig.legend(*ax.get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.515, 0.009),
                ncols=5, frameon=False, fontsize=9.3, borderaxespad=0.15,
                columnspacing=1.18, handlelength=1.6, handletextpad=0.45)
     save_figure(fig, "activity-results")
@@ -190,8 +190,8 @@ def make_activity(rows):
 
 def make_retention(rows, arc):
     fig = plt.figure(figsize=(7014380 / 914400, 1501572 / 914400))
-    accuracy = fig.add_axes((0.214, 0.167, 0.365, 0.685))
-    changes = fig.add_axes((0.638, 0.167, 0.344, 0.685), sharey=accuracy)
+    accuracy = fig.add_axes((0.172, 0.167, 0.392, 0.685))
+    changes = fig.add_axes((0.616, 0.167, 0.368, 0.685), sharey=accuracy)
     rows_to_show = [("text_only", "Text-only LLM", 100 * arc["text_only"]["accuracy"], None)]
     for mode, patch in (("numeric_text", ""), ("plain", "16"), ("qa", "16"), ("binary", "16"),
                         ("cross_attention", "16"), ("plain", "8"), ("cross_attention", "8")):
