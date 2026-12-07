@@ -177,24 +177,8 @@ Open `http://localhost:8000`. Pushing to `main` deploys `demo/` automatically vi
 
 ## References & Credits
 
-```bibtex
-@inproceedings{anguita2013ucihar,
-  title     = {A Public Domain Dataset for Human Activity Recognition Using Smartphones},
-  author    = {Anguita, Davide and Ghio, Alessandro and Oneto, Luca and Parra, Xavier and Reyes-Ortiz, Jorge L.},
-  booktitle = {Proceedings of the 21st European Symposium on Artificial Neural Networks (ESANN)},
-  pages     = {437--442},
-  year      = {2013}
-}
-
-@article{langer2025opentslm,
-  title   = {{OpenTSLM}: Time-Series Language Models for Reasoning over Multivariate Medical Text- and Time-Series Data},
-  author  = {Langer, Patrick and Kaar, Thomas and Rosenblattl, Max and Xu, Maxwell A. and others},
-  journal = {arXiv preprint arXiv:2510.02410},
-  year    = {2025}
-}
-```
-
-- **Qwen2.5-1.5B-Instruct** — `Qwen/Qwen2.5-1.5B-Instruct` @ `989aa7980e4cf806f80c7fef2b1adb7bc71aa306`.
-- **UCI HAR** — UCI Machine Learning Repository dataset 240; raw archives and feature caches are git-ignored and downloaded via script.
-- **ARC-Easy** — `allenai/ai2_arc` validation split @ `210d026faf9955653af8916fad021475a3f00453` (570 questions).
+- **UCI HAR Dataset** — Davide Anguita, Alessandro Ghio, Luca Oneto, Xavier Parra, and Jorge L. Reyes-Ortiz, *A Public Domain Dataset for Human Activity Recognition Using Smartphones*, ESANN 2013, pp. 437–442. [UCI Machine Learning Repository (Dataset 240)](https://archive.ics.uci.edu/dataset/240/humanactivityrecognitionusingsmartphones) (raw archives and feature caches are git-ignored and downloaded via script).
+- **OpenTSLM** — Patrick Langer et al., *OpenTSLM: Time-Series Language Models for Reasoning over Multivariate Medical Text- and Time-Series Data*, 2025. [arXiv:2510.02410](https://arxiv.org/abs/2510.02410).
+- **Qwen2.5-1.5B-Instruct** — Qwen Team, *Qwen2.5 Technical Report*, 2024. [arXiv:2412.15115](https://arxiv.org/abs/2412.15115) · [Hugging Face (`989aa798`)](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/tree/989aa7980e4cf806f80c7fef2b1adb7bc71aa306).
+- **ARC-Easy** — Peter Clark et al., *Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge*, 2018. [arXiv:1803.05457](https://arxiv.org/abs/1803.05457) · [Hugging Face (`allenai/ai2_arc`, `210d026f`)](https://huggingface.co/datasets/allenai/ai2_arc/tree/210d026faf9955653af8916fad021475a3f00453).
 - **Author** — **XUE Yantong / 薛焱桐**.
