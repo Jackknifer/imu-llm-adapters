@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fdfcfa">
+  <meta name="description" content="Interactive companion for CSC5051 B12 comparing numerical text, soft prompts, and late-layer cross-attention on Qwen2.5-1.5B-Instruct over UCI HAR and ARC-Easy.">
+  <title>Teaching a Frozen LLM to Read Accelerometers · CSC5051 B12</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%235e2b7a'/%3E%3Cpath d='M4 18h5l3-10 5 17 4-14 3 7h4' fill='none' stroke='%23f3e8aa' stroke-width='2.1'/%3E%3C/svg%3E">
+  <link rel="preload" href="./data/demo_data.json" as="fetch" crossorigin="anonymous">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a href="#content" class="skip" data-i18n="skip">Skip to content</a>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="course-id" href="#overview" aria-label="CUHK-SZ CSC5051 B12">
+        <span class="mono">CUHK-SZ</span>
+        <span class="sep" aria-hidden="true">/</span>
+        <span class="mono">CSC5051 B12</span>
+      </a>
+      <div class="masthead-actions">
+        <nav class="ext-links" aria-label="Paper and code">
+          <a href="https://github.com/Jackknifer/imu-llm-adapters/blob/main/report/main.pdf" target="_blank" rel="noopener"><span class="ext-wide" data-i18n="paperPdf">Paper PDF</span><span class="ext-narrow" data-i18n="paperPdfShort">PDF</span></a>
+          <a href="https://github.com/Jackknifer/imu-llm-adapters" target="_blank" rel="noopener"><span class="ext-wide" data-i18n="githubCode">GitHub Code</span><span class="ext-narrow" data-i18n="githubCodeShort">Code</span></a>
+        </nav>
+        <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="wrap paper-header" id="paper-header" aria-label="Paper summary">
+    <p class="kicker mono" data-i18n="kicker">COURSE PROJECT COMPANION · UCI HAR &amp; ARC-EASY</p>
+    <h1 data-i18n="paperTitle">Teaching a Frozen LLM to Read Accelerometers</h1>
+    <p class="subtitle" data-i18n="paperSubtitle">Comparing Numerical Text, Soft Prompts, and Late-Layer Cross-Attention on Qwen2.5-1.5B-Instruct</p>
+    <div class="author-bar">
+      <span class="author-name" data-i18n="authorName">XUE Yantong</span>
+      <span class="dot" aria-hidden="true">·</span>
+      <span class="author-meta mono" data-i18n="corpusMeta">40 formal runs · 2,947 test windows · 570 ARC-Easy questions</span>
+    </div>
+
+    <div class="summary-strip" role="region" aria-label="Key verified findings">
+      <div class="finding">
+        <span class="finding-label" data-i18n="kpiF1Label">Cross-Attention Activity F1</span>
+        <strong class="finding-value" id="hero-f1">79.35%</strong>
+        <span class="finding-sub" data-i18n="kpiF1Sub">p=8 · 17 subjects · 2-seed mean</span>
+      </div>
+      <div class="finding">
+        <span class="finding-label" data-i18n="kpiArcLabel">ARC-Easy Retention</span>
+        <strong class="finding-value"><span id="hero-arc">90.44%</span> <small class="finding-delta" id="hero-changed">(0.44% changed)</small></strong>
+        <span class="finding-sub" data-i18n="kpiArcSub">vs. 90.70% text-only Qwen</span>
+      </div>
+      <div class="finding">
+        <span class="finding-label" data-i18n="kpiMemLabel">Peak Training VRAM</span>
+        <strong class="finding-value"><span id="hero-memory">3.12</span> <small>GiB</small></strong>
+        <span class="finding-sub" data-i18n="kpiMemSub">vs. 4.62 GiB soft prompt (p=8)</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="tabs-bar">
+    <nav class="wrap tabs" role="tablist" aria-label="Sections">
+      <a id="tab-overview" href="#overview" role="tab" aria-controls="overview" aria-selected="true" tabindex="0">
+        <span class="tab-num mono" aria-hidden="true">01</span>
+        <span class="tab-wide" data-i18n="tabOverview">Overview &amp; Trade-off</span>
+        <span class="tab-narrow" data-i18n="tabOverviewShort">Overview</span>
+      </a>
+      <a id="tab-signals" href="#signals" role="tab" aria-controls="signals" aria-selected="false" tabindex="-1">
+        <span class="tab-num mono" aria-hidden="true">02</span>
+        <span class="tab-wide" data-i18n="tabSignals">Signal &amp; Interfaces</span>
+        <span class="tab-narrow" data-i18n="tabSignalsShort">Signals</span>
+      </a>
+      <a id="tab-retention" href="#retention" role="tab" aria-controls="retention" aria-selected="false" tabindex="-1">
+        <span class="tab-num mono" aria-hidden="true">03</span>
+        <span class="tab-wide" data-i18n="tabRetention">Text Retention</span>
+        <span class="tab-narrow" data-i18n="tabRetentionShort">ARC-Easy</span>
+      </a>
+      <a id="tab-scaling" href="#scaling" role="tab" aria-controls="scaling" aria-selected="false" tabindex="-1">
+        <span class="tab-num mono" aria-hidden="true">04</span>
+        <span class="tab-wide" data-i18n="tabScaling">Scaling &amp; Temporal QA</span>
+        <span class="tab-narrow" data-i18n="tabScalingShort">Scaling</span>
+      </a>
+    </nav>
+  </div>
+
+  <main class="wrap" id="content" tabindex="-1">
+    <p id="load-status" role="status" data-i18n="loading">Loading archived measurements…</p>
+    <noscript><p>Enable JavaScript to inspect the archived UCI HAR and ARC-Easy measurements.</p></noscript>
+
+    <!-- 01 OVERVIEW & TRADE-OFF -->
+    <section id="overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0" hidden>
+      <header class="sec-head">
+        <h2 data-i18n="ovTitle">Activity recognition vs. text retention</h2>
+        <p class="lede" data-i18n="ovLede">Each configuration adapts the same frozen Qwen2.5-1.5B-Instruct backbone to smartphone accelerometer windows while preserving zero-shot science question answering.</p>
+      </header>
+
+      <figure class="editorial-figure trade-layout">
+        <div class="figure-main">
+          <div class="fig-bar">
+            <span class="fig-num mono" data-i18n="fig1Tag">Figure 1</span>
+            <h3 data-i18n="fig1Title">Activity F1 vs. ARC-Easy trade-off</h3>
+            <span class="fig-meta mono" data-i18n="fig1Meta">17 subjects · 2 seeds</span>
+          </div>
+          <div id="scatter" class="plot-host"></div>
+          <figcaption data-i18n="fig1Caption">Marker area is proportional to trainable parameter count. Tap or select any point to inspect exact metrics.</figcaption>
+        </div>
+        <aside class="inspector" id="inspect" aria-label="Configuration inspector">
+          <label class="field-label mono" for="trade-select" data-i18n="inspectLabel">Selected configuration</label>
+          <select id="trade-select"></select>
+          <div id="trade-details" aria-live="polite"></div>
+        </aside>
+      </figure>
+
+      <div class="table-block">
+        <div class="fig-bar">
+          <span class="fig-num mono" data-i18n="tab1Tag">Table 1</span>
+          <h3 data-i18n="tab1Title">Full 17-subject comparison</h3>
+          <span class="fig-meta mono" data-i18n="tab1Meta">2,947 test windows · 570 ARC-Easy questions</span>
+        </div>
+        <div class="scroll-table" role="region" aria-label="17-subject comparison table" tabindex="0">
+          <table id="summary-table" class="booktabs"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 SIGNAL & INTERFACES -->
+    <section id="signals" role="tabpanel" aria-labelledby="tab-signals" tabindex="0" hidden>
+      <header class="sec-head">
+        <h2 data-i18n="sigTitle">One signal, three interfaces</h2>
+        <p class="lede" data-i18n="sigLede">Select an official UCI HAR test window to inspect its 128-sample three-axis acceleration trace, patch pooling granularity, and class probabilities across three sensor interfaces.</p>
+      </header>
+
+      <div class="picker-bar">
+        <span class="field-label mono" data-i18n="sigPickerLabel">Curated test windows (12)</span>
+        <div id="signal-picker" class="window-strip" role="group" aria-label="Choose a UCI HAR test window"></div>
+      </div>
+
+      <figure class="editorial-figure signal-stage">
+        <div class="stage-head">
+          <div>
+            <span class="field-label mono" id="signal-id"></span>
+            <h3 id="signal-title"></h3>
+          </div>
+          <div id="patch-control" class="seg-control" role="group" aria-label="Patch stride"></div>
+        </div>
+        <div class="plot-legend-row">
+          <span class="mono" data-i18n="totalAccel">Total acceleration (g) · 50 Hz · 2.56 s</span>
+          <span class="axis-key"></span>
+        </div>
+        <div id="signal-wave" class="plot-host"></div>
+        <figcaption id="signal-note" class="signal-note"></figcaption>
+      </figure>
+
+      <div class="sub-block">
+        <div class="fig-bar">
+          <span class="fig-num mono" data-i18n="fig2Tag">Comparison</span>
+          <h3 data-i18n="ifacePredTitle">Interface predictions &amp; efficiency</h3>
+          <span class="fig-meta mono" id="signal-setting"></span>
+        </div>
+        <div class="interface-grid" id="interface-cards"></div>
+      </div>
+    </section>
+
+    <!-- 03 TEXT RETENTION (ARC-EASY) -->
+    <section id="retention" role="tabpanel" aria-labelledby="tab-retention" tabindex="0" hidden>
+      <header class="sec-head">
+        <h2 data-i18n="retTitle">Does adding the sensor change science answers?</h2>
+        <p class="lede" data-i18n="retLede">Each ARC-Easy validation item is paired with an unrelated training accelerometer window. A non-intrusive sensor interface should leave the frozen LLM's answer unchanged.</p>
+      </header>
+
+      <div class="retention-layout">
+        <figure class="editorial-figure retention-summary">
+          <div class="fig-bar">
+            <span class="fig-num mono" data-i18n="fig3Tag">Figure 2</span>
+            <h3 data-i18n="fig3Title">Accuracy vs. answers changed</h3>
+          </div>
+          <p class="panel-note mono" data-i18n="fig3Meta">570 questions · 17 training subjects · 2-seed means</p>
+          <div class="bar-legend">
+            <span><i class="solid-key"></i><span data-i18n="legAcc">Accuracy</span></span>
+            <span><i class="hatched-key"></i><span data-i18n="legChg">Answers changed</span></span>
+          </div>
+          <div id="arc-bars"></div>
+          <figcaption data-i18n="fig3Caption">Answer change rate is measured against frozen, text-only Qwen on the exact same 570 validation questions.</figcaption>
+        </figure>
+
+        <article class="editorial-figure arc-browser">
+          <div class="fig-bar">
+            <span class="fig-num mono" data-i18n="caseBrowserTag">Case Inspector</span>
+            <h3 data-i18n="caseBrowserTitle">Real ARC-Easy question browser</h3>
+          </div>
+          <div id="arc-filters" class="seg-control" role="group" aria-label="Filter curated ARC questions"></div>
+          <div id="arc-case"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 04 SCALING & TEMPORAL QA -->
+    <section id="scaling" role="tabpanel" aria-labelledby="tab-scaling" tabindex="0" hidden>
+      <header class="sec-head">
+        <h2 data-i18n="scaleTitle">Data efficiency &amp; temporal QA diagnostics</h2>
+        <p class="lede" data-i18n="scaleLede">Vary the number of training subjects to inspect data scaling and per-class confusion. Reverse a real accelerometer trace to inspect half-window variances, reversal consistency, and BF16 logit ties.</p>
+      </header>
+
+      <div class="scale-layout">
+        <figure class="editorial-figure">
+          <div class="fig-bar">
+            <span class="fig-num mono" data-i18n="fig4Tag">Figure 3</span>
+            <h3 data-i18n="fig4Title">Data efficiency</h3>
+            <span class="fig-meta mono" data-i18n="fig4Meta">p=16 adapters</span>
+          </div>
+          <div class="slider-bar">
+            <label for="size-slider" data-i18n="trainSubjLabel">Training subjects</label>
+            <output id="size-value" class="mono" for="size-slider"></output>
+          </div>
+          <input type="range" id="size-slider" min="0" max="3" step="1" value="3">
+          <div id="scale-ticks" class="range-ticks" role="group" aria-label="Select training subject count"></div>
+          <div id="efficiency" class="plot-host"></div>
+          <div class="method-legend" id="scale-legend"></div>
+          <figcaption data-i18n="fig4Caption">Filled circles denote two-seed means; open circles denote seeds 42 and 43. Binary auxiliary supervision was evaluated at 4 and 17 subjects.</figcaption>
+          <details class="fold">
+            <summary data-i18n="foldSeeds">Exact seed scores at selected subject count</summary>
+            <div class="fold-body" id="scale-seeds"></div>
+          </details>
+        </figure>
+
+        <figure class="editorial-figure matrix-panel">
+          <div class="fig-bar">
+            <span class="fig-num mono" data-i18n="fig5Tag">Figure 4</span>
+            <h3 data-i18n="fig5Title">Confusion matrix</h3>
+            <span class="fig-meta mono" id="matrix-size"></span>
+          </div>
+          <div class="matrix-controls">
+            <div id="matrix-method" class="seg-control" role="group" aria-label="Matrix interface"></div>
+            <div class="inline-selects">
+              <label><span data-i18n="patchLabel">Patch</span> <select id="matrix-patch" aria-label="Patch size"><option value="16">p=16</option><option value="8">p=8</option></select></label>
+              <label><span data-i18n="seedLabel">Seed</span> <select id="matrix-seed" aria-label="Random seed"><option value="42">42</option><option value="43">43</option></select></label>
+            </div>
+          </div>
+          <div id="heatmap"></div>
+          <p class="matrix-reading" id="matrix-reading" aria-live="polite"></p>
+          <details class="fold">
+            <summary data-i18n="foldSubjects">Macro-F1 by official test subject</summary>
+            <div class="fold-body" id="subject-scores"></div>
+          </details>
+        </figure>
+      </div>
+
+      <div class="sub-block">
+        <div class="fig-bar">
+          <span class="fig-num mono" data-i18n="fig6Tag">Figure 5</span>
+          <h3 data-i18n="qaLabTitle">Temporal QA reversal lab</h3>
+        </div>
+        <article class="editorial-figure temporal-stage">
+          <div id="qa-picker" class="seg-control" role="group" aria-label="Temporal QA window"></div>
+          <div class="qa-layout">
+            <div class="qa-signal-col">
+              <div class="stage-head">
+                <div>
+                  <span id="qa-id" class="field-label mono"></span>
+                  <h4 id="qa-title"></h4>
+                </div>
+                <button type="button" id="flip" class="action-btn" aria-pressed="false"></button>
+              </div>
+              <div class="plot-legend-row">
+                <span id="qa-order" class="mono"></span>
+                <span class="axis-key"></span>
+              </div>
+              <div id="qa-wave" class="plot-host"></div>
+              <div id="variances" class="variances-box"></div>
+            </div>
+            <div class="qa-answers">
+              <h4 data-i18n="fourQTitle">Four reversal questions</h4>
+              <p class="panel-note mono" data-i18n="fourQNote">A = first half (0–1.28 s) · B = second half (1.28–2.56 s)</p>
+              <div id="qa-outputs"></div>
+            </div>
+          </div>
+        </article>
+        <div id="qa-diagnostics" class="diagnostic-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span class="mono" data-i18n="footerMeta">CUHK-SZ · CSC5051 B12 · UCI HAR &amp; ARC-Easy</span>
+      <a href="./data/demo_data.json" download data-i18n="downloadData">Download archived JSON</a>
+    </div>
+  </footer>
+</body>
+</html>

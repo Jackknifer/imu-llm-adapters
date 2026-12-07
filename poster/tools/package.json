@@ -1,0 +1,12 @@
+{
+  "name": "csc5051-b12-poster",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "course-template": "node build_course_template.mjs"
+  },
+  "dependencies": {
+    "jszip": "3.10.1",
+    "xml-js": "1.6.11"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "split_seed": 20261124,
+  "train_subject_order": [30, 29, 17, 8, 3, 22, 21, 11, 25, 26, 14, 7, 15, 27, 5, 6, 16],
+  "validation_subjects": [19, 28, 1, 23],
+  "test_subjects": [2, 4, 9, 10, 12, 13, 18, 20, 24],
+  "train_subset_sizes": [4, 8, 12, 17]
+}
