@@ -1,5 +1,11 @@
+# Core training and evaluation
 numpy==2.4.6
 scikit-learn==1.8.0
 torch==2.12.0
 transformers==4.57.6
 matplotlib==3.10.9
+
+# Report figure checks and poster generation
+Pillow==13.0.0
+PyMuPDF==1.27.2.3
+segno==1.6.6

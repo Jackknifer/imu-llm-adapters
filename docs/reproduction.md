@@ -13,7 +13,7 @@
 | 正式运行栈 | ROCm `7.2.53211`，Python `3.12.13`，PyTorch `2.12.0+git6bbd260`，Transformers `4.57.6` |
 | 数值依赖 | NumPy `2.4.6`，scikit-learn `1.8.0` |
 
-正式运行使用镜像预装的 ROCm 版 PyTorch，通过 `--device cuda` 调用显卡。本地 Mac 使用 MPS 与 `eager` 注意力，只用于 `inspect` 和 `train --check` 校验，不参与正式成绩。依赖锁定见 [requirements.txt](../requirements.txt) 与 [requirements-visuals.txt](../requirements-visuals.txt)。
+正式运行使用镜像预装的 ROCm 版 PyTorch，通过 `--device cuda` 调用显卡。本地 Mac 使用 MPS 与 `eager` 注意力，只用于 `inspect` 和 `train --check` 校验，不参与正式成绩。全部依赖锁定见 [requirements.txt](../requirements.txt)。
 
 ```bash
 uv venv --python 3.12 .venv
@@ -154,7 +154,7 @@ HF_HUB_OFFLINE=1 python3 -B -m har.evaluate all --device cuda --feature-device c
 `report/build_figures.py` 从正式评估数据生成 6 份矢量图，`latexmk` 编译英文报告。
 
 ```bash
-uv pip install --python .venv/bin/python -r requirements-visuals.txt
+uv pip install --python .venv/bin/python -r requirements.txt
 PYTHONPATH=. .venv/bin/python -B report/build_figures.py
 cd report && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex && cd ..
 ```
@@ -163,10 +163,10 @@ cd report && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex && cd
 
 ### 2. 课程海报
 
-课程模板海报由 Node.js 填写 `materials/Poster_LLM.pptx`，并调用 Python 生成配图与二维码。Python 依赖见 `requirements-visuals.txt`。
+课程模板海报由 Node.js 填写 `materials/Poster_LLM.pptx`，并调用 Python 生成配图与二维码。Python 依赖包含在 `requirements.txt` 中。
 
 ```bash
-uv pip install --python .venv/bin/python -r requirements-visuals.txt
+uv pip install --python .venv/bin/python -r requirements.txt
 npm --prefix poster/tools install
 node poster/tools/build_course_template.mjs --python .venv/bin/python
 .venv/bin/python -B poster/tools/verify_course_template.py \

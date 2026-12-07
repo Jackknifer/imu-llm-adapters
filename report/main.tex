@@ -351,7 +351,7 @@ In accordance with CSC5051 course guidelines, generative AI coding and research 
 \begin{itemize}[leftmargin=1.35em,itemsep=1pt,topsep=1.5pt]
   \item \textbf{Data provenance:} Official UCI HAR archive (\url{https://archive.ics.uci.edu/dataset/240/humanactivityrecognitionusingsmartphones}) and \code{allenai/ai2\_arc} ARC-Easy validation split (commit \nolinkurl{210d026faf9955653af8916fad021475a3f00453}); frozen subject split in \code{data/subjects.json} (\code{PCG64(20261124)}).
   \item \textbf{Model and software:} Qwen2.5-1.5B-Instruct (commit \nolinkurl{989aa7980e4cf806f80c7fef2b1adb7bc71aa306}); \code{requirements.txt} locks Python \code{3.12.13}, PyTorch \code{2.12.0+git6bbd260} (ROCm \code{7.2.53211}), Transformers \code{4.57.6}, NumPy \code{2.4.6}, scikit-learn \code{1.8.0}.
-  \item \textbf{Reproduction commands:} Full training scripts appear in \nolinkurl{docs/reproduction.md}; plotting dependencies (\code{requirements-visuals.txt}) and demo commands appear in \code{README.md}.
+  \item \textbf{Reproduction commands:} Full training scripts appear in \nolinkurl{docs/reproduction.md}; pinned dependencies (\code{requirements.txt}) and demo commands appear in \code{README.md}.
 \begin{lstlisting}[style=reportcode]
 HF_HUB_OFFLINE=1 python3 -B -m har.evaluate all --device cuda --feature-device cuda
 python3 -B -m har.plot_results

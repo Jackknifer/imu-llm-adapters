@@ -1,29 +1,26 @@
 # Teaching a Frozen LLM to Read Accelerometers
 
-**CSC5051 Track B12 · CUHK-SZ** — Comparing serialized numerical text, prepended soft prompts, and late-layer residual cross-attention on frozen `Qwen2.5-1.5B-Instruct` over UCI HAR and ARC-Easy.
+A controlled empirical study of how continuous smartphone accelerometer windows enter a frozen large language model (`Qwen2.5-1.5B-Instruct`) without updating any backbone weights. Across 40 eight-epoch runs on strict subject-disjoint UCI HAR splits (two seeds; 17 train, 4 validation, 9 official test subjects; 2,947 test windows), we compare **serialized numerical text**, **prepended soft prompts**, and **late-layer residual cross-attention** on two co-primary metrics: unseen-subject **activity macro-F1** and **ARC-Easy text retention** (570 validation items paired with unrelated windows), weighed alongside sequence length and GPU cost.
 
-| Deliverable | Link |
-| --- | --- |
-| **Interactive Web Demo** (mobile & desktop, EN / 中文) | [jackknifer.github.io/imu-llm-adapters](https://jackknifer.github.io/imu-llm-adapters/) |
-| **Final Report** (NeurIPS 2024, 6-page main body) | [report/main.pdf](report/main.pdf) |
-| **Course Poster** (A2) | [poster/csc5051-b12-poster.pdf](poster/csc5051-b12-poster.pdf) |
-| **Reproduction Guide** | [docs/reproduction.md](docs/reproduction.md) |
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.12-EE4C2C?logo=pytorch&logoColor=white)
+![Qwen2.5-1.5B](https://img.shields.io/badge/Qwen2.5--1.5B--Instruct-Frozen%20BF16-2B6CB0)
+![UCI HAR](https://img.shields.io/badge/UCI%20HAR-50%20Hz%20IMU-1E9B82)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-EN%20%2F%20%E4%B8%AD%E6%96%87-5E2B7A)](https://jackknifer.github.io/imu-llm-adapters/)
+[![Report](https://img.shields.io/badge/Report-6--Page%20NeurIPS%202024-B31B1B)](report/main.pdf)
+[![Poster](https://img.shields.io/badge/Poster-A2%20Print%20PDF-C94B6B)](poster/csc5051-b12-poster.pdf)
 
-## Research Questions & Summary
+Three interfaces sit over the same frozen 28-layer backbone: CSV **numerical text** (2,327–2,455 tokens/window; 9,222 trainable parameters), a **soft-prompt** adapter prepending 8 or 16 pooled patches across all layers (110,086 parameters), and a single-site FP32 **residual cross-attention** block inserted between 0-indexed layers 23 and 24 (112,646 parameters; bit-exact text output when no signal is attached). On `p=16` soft prompts, we also test same-window half-variability supervision via **English temporal QA** versus a matched FP32 **binary** head.
 
-Can a frozen language model recognize a new person's activity from a 2.56-second smartphone accelerometer window (128 three-axis samples at 50 Hz, six unequal classes) without losing its English question-answering accuracy? Over frozen `Qwen2.5-1.5B-Instruct` with strict subject-disjoint UCI HAR splits (17 train, 4 validation, 9 official test subjects; 2,947 test windows), our co-primary metrics are unseen-subject **activity macro-F1** and **ARC-Easy text retention**, weighed alongside sequence length and GPU cost.
+![Sensor-to-LLM Interfaces and Cross-Attention Architecture](assets/architecture.png)
 
-- **Numerical text is a strong but token-heavy baseline.** Serializing 128 CSV rows consumes **2,327–2,455 tokens** per window and **662 s** of GPU feature extraction. It reaches **0.7141** macro-F1 at 12 subjects (above `p=16` cross-attention), but becomes seed-sensitive at 17 subjects (**0.5945 / 0.7234**, mean **0.6589**) and lowers ARC-Easy to **86.32%**.
-- **Late-layer cross-attention gives the best activity–retention balance.** One 4-head, 8-dim FP32 residual block inserted between 0-indexed layers 23 and 24 (112,646 trainable parameters) reaches **0.7246** F1 at `p=16` (8 patches) and **0.7935** F1 at `p=8` (16 patches), while keeping **90.00%–90.53%** ARC-Easy accuracy across all 10 runs (**0.44%** answers changed at `p=8`) at **3.12 GiB** peak VRAM and **812 windows/s**.
-- **Halving patch stride (`p=16 → 8`) helps without added parameters.** Supported by validation F1 (`0.6982 → 0.8466` for soft prompts; `0.8039 → 0.8665` for cross-attention), `p=8` lifts plain soft prompts to **0.7997** test F1—the highest activity score—while dropping ARC-Easy to **41.84%** (**58.60%** answers changed).
-- **Auxiliary variability supervision dissociates F1 and text retention.** On 17-subject `p=16` soft prompts, an FP32 binary head trained on exact half-window variance labels adds **+0.1219** F1 (**0.6087 → 0.7306**). English temporal QA lowers F1 to **0.5088** while raising ARC-Easy from **45.26%** to **80.53%**.
-- **Four-question forward/reversed consistency stays below 1%.** Across 16 evaluated soft-prompt runs, all-four-correct rates fall in **0.00%–0.98%** (below the 6.25% independent-random baseline), with **47.2%–49.1%** exact BF16 `lm_head` logit ties in the highest-scoring QA run.
+## Key Experimental Results
 
-## Main Results (17 Training Subjects, 9 Test Subjects / 2,947 Windows)
+All numbers below come verbatim from [`results.csv`](results.csv) across 40 formal runs on an AMD Instinct MI308X VF GPU (ROCm `7.2.53211`, BF16 frozen backbone, FP32 trainable parameters and losses, checkpoints selected by validation macro-F1). Results cover one frozen 1.5B backbone trained for 8 epochs on 50%-overlapping UCI HAR windows.
 
-Two-seed means (`s42` / `s43`). Activity metrics cover the official 9-subject UCI HAR test split; ARC-Easy covers all 570 validation items paired with fixed unrelated training windows. All models share the same frozen `Qwen2.5-1.5B-Instruct` backbone.
+### 17-subject interface comparison and patch-length ablation
 
-| Method | Input / Patch | Trainable Params | Test Macro-F1 (`s42 / s43 → mean`) | HAR Acc. | ARC-Easy Acc. | Answers Changed | Peak GiB / Speed |
+| Method | Signal Input | Trainable Params | Test Macro-F1 (`s42 / s43 → mean`) | HAR Acc. | ARC-Easy Acc. | Answers Changed | Peak GiB / Speed |
 | --- | --- | ---: | --- | ---: | ---: | ---: | --- |
 | Pure text (frozen Qwen) | None | 0 | — | — | 90.70% | 0.00% | — |
 | Numerical text | 2,327–2,455 tok | 9,222 | 0.5945 / 0.7234 → 0.6589 | 67.8% | 86.32% | 8.07% | 4.21\* / 25.9K\* |
@@ -34,77 +31,170 @@ Two-seed means (`s42` / `s43`). Activity metrics cover the official 9-subject UC
 | Soft prompt: plain | 16 patches (`p=8`) | 110,086 | 0.7867 / 0.8127 → **0.7997** | **80.3%** | 41.84% | 58.60% | 4.62 / 486 |
 | **Cross-attention** | **16 patches (`p=8`)** | **112,646** | 0.7894 / 0.7975 → **0.7935** | 79.8% | **90.44%** | **0.44%** | **3.12 / 812** |
 
-\*Numerical-text memory is for frozen feature extraction (662 s for train + validation); speed is tokens/s. All other speeds are training windows/s. All 40 runs are recorded in [results.csv](results.csv).
+\*Numerical-text memory is for frozen feature extraction (662 s for train + validation); speed is tokens/s. All other speeds are training windows/s.
+
+- **Numerical text is a strong, token-heavy baseline.** Serializing 128 CSV rows reaches **0.7141** macro-F1 at 12 subjects (above `p=16` cross-attention), but requires **2,327–2,455 tokens** per window (~150×–300× adapter patch counts), spends 662 s extracting features, drops to **0.6589** mean F1 at 17 subjects (`0.5945 / 0.7234`), and lowers ARC-Easy to **86.32%**.
+- **Late-layer cross-attention gives the best F1–retention balance.** At `p=16` (8 patches), it reaches **0.7246** macro-F1 ahead of numerical text (`0.6589`) and plain soft prompts (`0.6087`). Across all 10 runs (4–17 subjects, `p ∈ {16, 8}`), ARC-Easy stays in **90.00%–90.53%** (≤ 1.05% answers changed) because layers 0–23 process text alone.
+- **Halving pooling stride (`p=16 → 8`) helps with zero added parameters.** Supported on validation (`0.6982 → 0.8466` soft prompt; `0.8039 → 0.8665` cross-attention), `p=8` lifts plain soft prompts to **0.7997** test F1 (peak **0.8127**) while dropping ARC-Easy to **41.84%**; cross-attention reaches **0.7935** F1 with **90.44%** ARC-Easy at **3.12 GiB** VRAM and **812 win/s**.
+
+![Main Activity Comparison and Patch-Length Ablation](assets/main_and_patch_ablation.png)
+
+### Unseen-subject scaling and per-subject generalization
+
+Two-seed mean test macro-F1 across nested subsets of 4, 8, 12, and 17 training subjects (`p=16` for adapters):
+
+| Interface | 4 subj. (1,376 win) | 8 subj. (2,762 win) | 12 subj. (4,194 win) | 17 subj. (5,891 win) |
+| --- | ---: | ---: | ---: | ---: |
+| Numerical text | 0.5450 | 0.6646 | **0.7141** | 0.6589 |
+| Soft prompt: plain (`p=16`) | 0.4076 | 0.4327 | 0.6020 | 0.6087 |
+| Soft prompt: temporal QA (`p=16`) | 0.4071 | 0.4267 | 0.6299 | 0.5088 |
+| Soft prompt: binary (`p=16`) | 0.4294 | — | — | **0.7306** |
+| **Cross-attention (`p=16`)** | **0.5740** | **0.6601** | 0.6829 | 0.7246 |
+
+Cross-attention climbs monotonically with narrow seed spread (≤ 0.042) and beats matched-`p=16` plain soft prompts on **8 of 9** held-out test subjects (mean **0.6914** vs. **0.5876**; at `p=8`, mean **0.7694**, peak **0.9506** on S24). Remaining activity errors cluster in stairs vs. level walking (`Upstairs → Walking`) and waist-mounted static postures (`Sitting ↔ Standing`).
+
+![Cross-Subject Data Efficiency](assets/data_efficiency.png)
+
+![Confusion Matrix and Per-Subject Generalization](assets/confusion_and_subjects.png)
+
+### Text retention and auxiliary supervision diagnostics
+
+- **Auxiliary dissociation (`p=16`, 17 subjects).** Training an FP32 binary head on exact half-window variance labels adds **+0.1219** macro-F1 to plain soft prompts (**0.6087 → 0.7306**; `Walking` recall `18.5% → 75.4%`). English temporal QA using the exact same labels lowers activity F1 to **0.5088**, but raises ARC-Easy accuracy from **45.26%** to **80.53%** (answer changes `55.00% → 17.28%`).
+- **Four-question reversal check and BF16 logit ties.** Across all 16 evaluated soft-prompt runs, four-question forward/reversed consistency stays in **0.00%–0.98%** (below the 6.25% independent-random baseline). In the highest-scoring QA run (`29 / 2,947 = 0.98%`), frozen `lm_head` logits sit near 20.1–20.9 (1 BF16 ULP = 0.125), yielding **47.2%–49.1%** exact ties (`ℓ_A = ℓ_B`) that default to `A`.
+
+![Temporal QA Reversal Consistency and ARC-Easy Text Retention](assets/temporal_qa_and_arc.png)
+
+### Qualitative test-window examples
+
+Representative 2.56 s official test windows: `(a)` clean `Downstairs` success (`test:755`, S9, `P̂ = 1.000`), `(b)` confident `Upstairs → Walking` error (`test:878`, S9, `P̂ = 0.971`), and `(c)` `Sitting` window (`test:520`, S4) used for the four-question Temporal QA trace where two of four QA predictions are exact BF16 ties:
+
+![Raw Accelerometer Case Studies](assets/case_studies.png)
 
 ## Repository Structure
 
 ```text
-har/                    Core Python package: data loader, numerical text, soft prompt,
-                        cross-attention, unified evaluator, and plotting
-demo/                   Bilingual interactive web demo (HTML/CSS/JS + archived JSON)
-report/                 NeurIPS 2024 report source, compiled PDF, and vector figures
-poster/                 A2 course poster (PDF/PPTX), figure assets, and build tools
-docs/                   Full reproduction guide
-data/subjects.json      Frozen subject split: PCG64(20261124)
-results.csv             Summary table of all 40 formal runs
+.
+├── .github/workflows/pages.yml # GitHub Pages deployment for demo/
+├── .gitignore
+├── README.md
+├── requirements.txt            # Pinned training, evaluation, figure, and poster deps
+├── results.csv                 # Summary metrics for all 40 formal runs
+├── assets/                     # README previews rendered from report figures
+├── data/
+│   └── subjects.json           # Frozen subject split: PCG64(20261124)
+├── demo/                       # Interactive bilingual web demo (EN / 中文)
+│   ├── index.html
+│   ├── styles.css
+│   ├── app.js
+│   ├── build_demo_data.py
+│   └── data/demo_data.json
+├── docs/
+│   └── reproduction.md         # Full 40-run commands, architecture spec, and pins
+├── har/                        # Core Python package
+│   ├── data.py                 # UCI HAR loader + exact integer milli-g variance labels
+│   ├── numeric_text.py         # CSV serialization, frozen feature cache, linear head
+│   ├── soft_prompt.py          # SignalEncoder + plain / QA / binary soft-prompt training
+│   ├── cross_attention.py      # Layer 23->24 FP32 residual cross-attention block
+│   ├── evaluate.py             # Unified UCI HAR, 4-question Temporal QA, and ARC-Easy eval
+│   └── plot_results.py         # Summary plots from runs/eval/
+├── poster/                     # A2 course poster, figure assets, and build scripts
+│   ├── csc5051-b12-poster.pdf
+│   ├── csc5051-b12-poster.pptx
+│   ├── assets/
+│   └── tools/
+└── report/                     # 6-page NeurIPS 2024 report, bibliography, and vector PDFs
+    ├── main.pdf
+    ├── main.tex
+    ├── refs.bib
+    ├── neurips_2024.sty
+    ├── build_figures.py
+    ├── publication_figures.py
+    ├── architecture/sensor_waist_icon.png
+    └── figures/*.pdf
 ```
 
-## Quick Start
+## Installation
 
-### 1. Environment
+### Local (macOS / Linux)
+
+Python 3.12 and all pinned dependencies are listed in [`requirements.txt`](requirements.txt):
 
 ```bash
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 ```
 
-### 2. Dataset
+### AMD ROCm cluster (ModelScope DSW-AMD)
+
+Formal runs executed on an AMD Instinct MI308X VF (`0x74b6`, 191.69 GiB HBM3) using the image's preinstalled ROCm PyTorch 2.12 build (`ROCm 7.2.53211`, Python `3.12.13`). On ROCm images, keep the system `torch` build intact and install only non-torch dependencies if missing. Code targets ROCm through `--device cuda`. See [`docs/reproduction.md`](docs/reproduction.md) for full pins and commands.
+
+## Reproducing the Pipeline
 
 ```bash
+# 1. Download and verify UCI HAR with the frozen subject split
 mkdir -p data/raw
 curl --fail --location --remove-on-error \
   --output 'data/raw/UCI HAR Dataset.zip' \
   'https://archive.ics.uci.edu/ml/machine-learning-databases/00240/UCI%20HAR%20Dataset.zip'
 .venv/bin/python -B -m har.data
-```
 
-### 3. Train and Evaluate
-
-The complete 40-run command grid is in [docs/reproduction.md](docs/reproduction.md). Representative commands:
-
-```bash
-# Numerical-text features and six-class head
+# 2. Train representative interfaces (full 40-run grid in docs/reproduction.md)
 .venv/bin/python -B -m har.numeric_text extract --device cuda --batch-size 8
 .venv/bin/python -B -m har.numeric_text train --train-subjects 17 --seed 42
-
-# Soft prompt (plain / qa / binary)
 .venv/bin/python -B -m har.soft_prompt train --mode plain --train-subjects 17 --patch-size 16 --seed 42 --device cuda
-
-# Late-layer cross-attention
 .venv/bin/python -B -m har.cross_attention train --train-subjects 17 --patch-size 8 --seed 42 --device cuda
 
-# Formal evaluation and figures
+# 3. Formal evaluation across UCI HAR, 4-question Temporal QA, and ARC-Easy
 HF_HUB_OFFLINE=1 python3 -B -m har.evaluate all --device cuda --feature-device cuda --eval-dir runs/eval
 .venv/bin/python -B -m har.plot_results
 ```
 
-### 4. Web Demo Locally
+**Report figures and PDF:**
+
+```bash
+PYTHONPATH=. .venv/bin/python -B report/build_figures.py
+cd report && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex && cd ..
+```
+
+**Interactive web demo locally:**
 
 ```bash
 .venv/bin/python -B demo/build_demo_data.py
 python3 -m http.server 8000 --directory demo
 ```
 
-Open `http://localhost:8000`. The `demo/` directory deploys directly to GitHub Pages.
+Open `http://localhost:8000`. Pushing to `main` deploys `demo/` automatically via GitHub Pages.
 
-## Reproducibility
+## Deliverables & Documentation
 
-Pinned versions, the frozen subject split, the residual cross-attention architecture (between 0-indexed layers 23 and 24; 112,646 trainable parameters), and all training, report, poster, and demo commands are documented in [docs/reproduction.md](docs/reproduction.md).
+| Deliverable | Contents |
+| --- | --- |
+| [Interactive Web Demo](https://jackknifer.github.io/imu-llm-adapters/) | Mobile- and desktop-ready EN / 中文 explorer for all 40 runs, 12 test waveforms, 12 ARC-Easy items, and the Temporal QA reversal lab. |
+| [`report/main.pdf`](report/main.pdf) | Compiled NeurIPS 2024 report (6-page main body, numbered references, portrait 40-run archive). |
+| [`poster/csc5051-b12-poster.pdf`](poster/csc5051-b12-poster.pdf) | Print-ready A2 course poster with vector diagrams and QR links to the demo and repository. |
+| [`docs/reproduction.md`](docs/reproduction.md) | Pinned model/dataset revisions, layer 23→24 cross-attention spec (112,646 params), and all 40 training/evaluation commands. |
+| [`results.csv`](results.csv) | Machine-readable formal results table across all 40 runs. |
 
-- `Qwen/Qwen2.5-1.5B-Instruct` @ `989aa7980e4cf806f80c7fef2b1adb7bc71aa306`
-- ARC-Easy (`allenai/ai2_arc`) @ `210d026faf9955653af8916fad021475a3f00453` (570 questions)
-- Hardware: AMD Instinct MI308X VF (`0x74b6`, 191.69 GiB), ROCm `7.2.53211`, PyTorch `2.12.0`, Transformers `4.57.6`
+## References & Credits
 
-## Author
+```bibtex
+@inproceedings{anguita2013ucihar,
+  title     = {A Public Domain Dataset for Human Activity Recognition Using Smartphones},
+  author    = {Anguita, Davide and Ghio, Alessandro and Oneto, Luca and Parra, Xavier and Reyes-Ortiz, Jorge L.},
+  booktitle = {Proceedings of the 21st European Symposium on Artificial Neural Networks (ESANN)},
+  pages     = {437--442},
+  year      = {2013}
+}
 
-**XUE Yantong / 薛焱桐** — CUHK-SZ, CSC5051 Track B12.
+@article{langer2025opentslm,
+  title   = {{OpenTSLM}: Time-Series Language Models for Reasoning over Multivariate Medical Text- and Time-Series Data},
+  author  = {Langer, Patrick and Kaar, Thomas and Rosenblattl, Max and Xu, Maxwell A. and others},
+  journal = {arXiv preprint arXiv:2510.02410},
+  year    = {2025}
+}
+```
+
+- **Qwen2.5-1.5B-Instruct** — `Qwen/Qwen2.5-1.5B-Instruct` @ `989aa7980e4cf806f80c7fef2b1adb7bc71aa306`.
+- **UCI HAR** — UCI Machine Learning Repository dataset 240; raw archives and feature caches are git-ignored and downloaded via script.
+- **ARC-Easy** — `allenai/ai2_arc` validation split @ `210d026faf9955653af8916fad021475a3f00453` (570 questions).
+- **Author** — **XUE Yantong / 薛焱桐**.
