@@ -109,5 +109,3 @@ Pinned versions, the frozen subject split, the layer-24 residual architecture wi
 ## Author & Course
 
 **XUE Yantong / 薛焱桐** — CUHK-SZ, CSC5051 Track B12.
-
-Course deliverables: A2 poster with a 4-minute presentation (10%) and a NeurIPS 2024-format final report with at most 6 pages of main body (45%).
