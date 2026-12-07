@@ -12,3 +12,6 @@ report/*.fls
 report/*.log
 report/*.out
 report/*.synctex.gz
+
+# Local-only oral script
+poster/presentation-script.md

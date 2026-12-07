@@ -7,7 +7,6 @@
 | **Interactive Web Demo** (mobile-friendly, EN & 中文) | [jackknifer.github.io/imu-llm-adapters](https://jackknifer.github.io/imu-llm-adapters/) |
 | **Final Report** (NeurIPS 2024, 6-page main body) | [report/main.pdf](report/main.pdf) |
 | **Course Poster** (A2) | [poster/course-template/csc5051-b12-poster-course-template.pdf](poster/course-template/csc5051-b12-poster-course-template.pdf) |
-| **4-Minute Oral Script** | [poster/presentation-script.md](poster/presentation-script.md) |
 | **Full Reproduction Guide** | [docs/reproduction.md](docs/reproduction.md) |
 
 ## Research Question & Core Takeaways
