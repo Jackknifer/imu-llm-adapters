@@ -1,17 +1,19 @@
 \documentclass{article}
 
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
 \usepackage[preprint]{neurips_2024}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage[scaled=0.84]{inconsolata}
+\usepackage{microtype}
+\usepackage{xcolor}
 \usepackage{hyperref}
 \usepackage{xurl}
 \usepackage{booktabs}
-\usepackage{amsfonts}
-\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{amsmath,amssymb,amsfonts,bm}
 \usepackage{nicefrac}
-\usepackage{microtype}
-\usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{multirow}
 \usepackage{enumitem}
@@ -19,8 +21,10 @@
 \usepackage{tabularx}
 \usepackage{ragged2e}
 \usepackage{listings}
-\usepackage{longtable}
-\usepackage{pdflscape}
+
+\definecolor{linkblue}{HTML}{1E5699}
+\definecolor{codebg}{HTML}{F7F9FC}
+\definecolor{coderule}{HTML}{DCE4EE}
 
 \lstdefinestyle{reportcode}{
   basicstyle=\ttfamily\footnotesize,
@@ -28,8 +32,14 @@
   columns=fullflexible,
   keepspaces=true,
   showstringspaces=false,
-  aboveskip=4pt,
-  belowskip=4pt
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{coderule},
+  framesep=3pt,
+  xleftmargin=3pt,
+  xrightmargin=3pt,
+  aboveskip=3.5pt,
+  belowskip=3.5pt
 }
 
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
@@ -51,9 +61,9 @@
 
 \hypersetup{
   colorlinks=true,
-  linkcolor=blue!60!black,
-  citecolor=blue!60!black,
-  urlcolor=blue!60!black,
+  linkcolor=linkblue,
+  citecolor=linkblue,
+  urlcolor=linkblue,
   pdfauthor={XUE Yantong},
   pdftitle={Teaching a Frozen LLM to Read Accelerometers: Cross-Subject HAR, Auxiliary Supervision, and Text Retention}
 }
@@ -63,6 +73,11 @@
 \crefname{table}{Table}{Tables}
 \crefname{figure}{Figure}{Figures}
 \crefname{equation}{Eq.}{Eqs.}
+
+\newcommand{\cls}[1]{\textsc{#1}}
+\newcommand{\mname}[1]{\textsc{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\prob}{\hat{P}}
 
 \title{Teaching a Frozen LLM to Read Accelerometers:\\
 Cross-Subject HAR, Auxiliary Supervision, and Text Retention}
@@ -81,13 +96,13 @@ Cross-Subject HAR, Auxiliary Supervision, and Text Retention}
 
 \begin{abstract}
 Integrating continuous physical sensor streams into a frozen large language model (LLM) without eroding its general text competence remains an open design problem.
-We study UCI HAR (50\,Hz, 2.56\,s tri-axial smartphone accelerometry) over frozen \texttt{Qwen2.5-1.5B-Instruct} across 40 eight-epoch runs (two seeds; subject splits: 17 train, 4 validation, 9 official test subjects, 2,947 windows).
-We compare serialized numerical text with similarly sized soft-prompt and late-layer residual cross-attention adapters (110,086 and 112,646 trainable parameters), alongside patch-length ablations ($p = 16 \to 8$) and same-window variability supervision through English temporal QA (\texttt{QA}) or an FP32 \texttt{Binary} head.
-Among the three sensor interfaces at $p = 16$, cross-attention reaches 0.7246 Macro-F1 (vs.\ 0.6589 numerical text and 0.6087 plain soft prompt), with 90.09\% ARC-Easy accuracy and 3.12\,GiB VRAM.
-At $p = 8$, plain soft prompt has the highest activity Macro-F1 (0.7997 vs.\ 0.7935), while cross-attention retains higher ARC-Easy accuracy (90.44\% vs.\ 41.84\%; 90.70\% text-only).
-\texttt{Binary} increases 17-subject soft-prompt Macro-F1 by +0.1219 (0.7306); \texttt{QA} reaches 0.5088 F1 and raises ARC-Easy accuracy from 45.26\% to 80.53\%.
-The four-question forward/reversed test scores 0.00\%--0.98\%, with frequent BF16 output-logit ties observed in the highest-scoring QA run.
-Conclusions are bounded to one frozen 1.5B backbone over 8 activity-selected epochs with 50\% window overlap.
+We study UCI HAR ($50\,\mathrm{Hz}$, $2.56\,\mathrm{s}$ tri-axial smartphone accelerometry) over frozen Qwen2.5-1.5B-Instruct across 40 eight-epoch runs (two seeds; subject-disjoint splits: 17 train, 4 validation, 9 official test subjects, 2,947 windows).
+We compare serialized numerical text with similarly sized soft-prompt and late-layer residual cross-attention adapters (110,086 and 112,646 trainable parameters), alongside patch-length ablations ($p = 16 \to 8$) and same-window variability supervision through English temporal QA (\mname{QA}) or an FP32 \mname{Binary} linear head.
+Among the three sensor interfaces at $p = 16$, cross-attention achieves $0.7246$ Macro-F1 (vs.\ $0.6589$ for numerical text and $0.6087$ for plain soft prompts), with $90.09\%$ ARC-Easy accuracy and $3.12\,\mathrm{GiB}$ peak VRAM.
+At $p = 8$, plain soft prompts reach the highest activity Macro-F1 ($0.7997$ vs.\ $0.7935$), whereas cross-attention retains substantially higher ARC-Easy accuracy ($90.44\%$ vs.\ $41.84\%$; pure-text baseline $90.70\%$).
+\mname{Binary} supervision lifts 17-subject soft-prompt Macro-F1 by $+0.1219$ (to $0.7306$); \mname{QA} lowers F1 to $0.5088$ while rescuing ARC-Easy accuracy from $45.26\%$ to $80.53\%$.
+The four-question forward/reversed test scores $0.00\%$--$0.98\%$, with frequent BF16 output-logit ties observed in the highest-scoring QA run.
+Conclusions are bounded to one frozen 1.5B backbone over 8 activity-selected epochs with $50\%$ window overlap.
 \end{abstract}
 
 % =====================================================================
@@ -96,18 +111,18 @@ Conclusions are bounded to one frozen 1.5B backbone over 8 activity-selected epo
 
 Wearable accelerometers record continuous motion at tens of hertz, whereas pretrained LLMs operate on discrete tokens.
 Connecting raw sensor windows to a frozen LLM enables multimodal reasoning without retraining billion-parameter backbones \citep{langer2025opentslm,li2025sensorllm}, yet numerical serialization inflates short windows to thousands of tokens while lightweight adapters risk missing gait dynamics or corrupting text generation.
-Moreover, random window splits leak subject-specific gait signatures and overstate generalization \citep{anguita2013ucihar,yuan2024ssl}.
+Moreover, random window splits leak subject-specific gait signatures and overstate cross-user generalization \citep{anguita2013ucihar,yuan2024ssl}.
 
-Over frozen \texttt{Qwen2.5-1.5B-Instruct} (1.54B parameters \citep{qwen2024qwen25}) with subject-disjoint UCI HAR splits, we test two falsifiable questions:
-\textbf{(Q1)} With the same training examples and eight-epoch schedule, how do numerical text, prepended soft prompts, and late-layer cross-attention trade off unseen-subject Macro-F1, data efficiency (4--17 subjects), compute, and ARC-Easy text retention \citep{clark2018arc}?
-\textbf{(Q2)} Does jointly training a soft-prompt adapter to answer English half-window variability questions (\texttt{Temporal QA}) improve unseen-subject HAR over an identical-label FP32 \texttt{Binary} linear head?
+Over frozen Qwen2.5-1.5B-Instruct ($1.54\mathrm{B}$ parameters \citep{qwen2024qwen25}) with subject-disjoint UCI HAR splits, we evaluate two falsifiable questions:
+\textbf{(Q1)} Under matched training windows and an eight-epoch schedule, how do numerical text, prepended soft prompts, and late-layer cross-attention trade off unseen-subject Macro-F1, data efficiency (4--17 subjects), compute, and ARC-Easy text retention \citep{clark2018arc}?
+\textbf{(Q2)} Does jointly training a soft-prompt adapter to answer English half-window variability questions (\mname{Temporal QA}) improve unseen-subject HAR over an identical-label FP32 \mname{Binary} linear head?
 
 Across 40 formal runs (independently audited against raw predictions with zero mismatches), we show:
-\begin{enumerate}[leftmargin=1.35em,itemsep=0.5pt,topsep=1.5pt]
-  \item \textbf{Cross-attention retention and training efficiency:} One 4-head, 8-dim FP32 residual block after layer 24 achieves 0.7246 ($p = 16$) and 0.7935 ($p = 8$) test Macro-F1. Its 10 runs keep 90.00\%--90.53\% ARC-Easy accuracy ($\le 1.05\%$ change); 17-subject runs use 3.12\,GiB VRAM at $> 810$\,win/s.
-  \item \textbf{Zero-parameter patch scaling:} Halving pooling stride ($p = 16 \to 8$) lifts plain soft prompt by +0.1910 (to 0.7997, peak 0.8127) and cross-attention by +0.0689 (to 0.7935), while exposing ARC-Easy collapse in soft prompts (41.84\%).
-  \item \textbf{Auxiliary double dissociation:} On 17 subjects, \texttt{Binary} boosts soft-prompt Macro-F1 by +0.1219 (0.6087 $\to$ 0.7306; \texttt{WALKING} recall 18.5\% $\to$ 75.4\%), whereas \texttt{QA} hurts F1 (0.5088) yet rescues ARC-Easy from 45.26\% to 80.53\%.
-  \item \textbf{Reversal failure and observed BF16 ties:} Our 4-question forward/reversed check scores 0.00\%--0.98\% ($< 6.25\%$ independent random guessing). The highest-scoring QA run exhibits 47.2\%--49.1\% exact BF16 \texttt{lm\_head} logit ties near magnitude $\approx 20$.
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+  \item \textbf{Cross-attention retention and efficiency:} One 4-head, 8-dim FP32 residual block inserted after layer 23 reaches $0.7246$ ($p = 16$) and $0.7935$ ($p = 8$) test Macro-F1. Its 10 runs retain $90.00\%$--$90.53\%$ ARC-Easy accuracy ($\le 1.05\%$ changed); 17-subject runs require $3.12\,\mathrm{GiB}$ VRAM at $>810\,\mathrm{win/s}$.
+  \item \textbf{Zero-parameter patch scaling:} Halving pooling stride ($p = 16 \to 8$) improves plain soft prompts by $+0.1910$ (to $0.7997$, peak $0.8127$) and cross-attention by $+0.0689$ (to $0.7935$), while exposing severe ARC-Easy collapse in soft prompts ($41.84\%$).
+  \item \textbf{Auxiliary double dissociation:} On 17 subjects, \mname{Binary} lifts soft-prompt Macro-F1 by $+0.1219$ ($0.6087 \to 0.7306$; \cls{Walking} recall $18.5\% \to 75.4\%$), whereas \mname{QA} lowers F1 ($0.5088$) yet rescues ARC-Easy accuracy from $45.26\%$ to $80.53\%$.
+  \item \textbf{Reversal failure and observed BF16 ties:} Our 4-question forward/reversed check scores $0.00\%$--$0.98\%$ ($<6.25\%$ independent random guessing). The top QA run exhibits $47.2\%$--$49.1\%$ exact BF16 \code{lm\_head} logit ties near magnitude $20$.
 \end{enumerate}
 
 % =====================================================================
@@ -115,24 +130,24 @@ Across 40 formal runs (independently audited against raw predictions with zero m
 % =====================================================================
 
 Recent studies adapt frozen LLMs to continuous signals via reprogramming \citep{jin2024timellm}, trend-aligned projection \citep{li2025sensorllm}, compact speech alignment \citep{zhang2025soundwave}, or gated cross-attention \citep{langer2025opentslm}.
-Closest to our setup, OpenTSLM \citep{langer2025opentslm} compares text serialization, soft prompts, and Flamingo-style cross-attention \citep{alayrac2022flamingo} on medical and activity time series, while soft-prompt/prefix tuning \citep{lester2021prompt,li2021prefix} prepends learned embeddings across all layers.
-We extend this line by comparing soft-prompt and \emph{single-site} late-layer residual cross-attention adapters with similar trainable sizes (110,086 and 112,646 parameters), measuring unseen-subject scaling under strict subject splits \citep{anguita2013ucihar}, and quantifying general text-QA retention under unrelated sensor inputs.
-Inspired by temporal-reversal tests in wearable self-supervised learning \citep{yuan2024ssl}, we pair exact half-window variability supervision with a strict 4-question forward/reversed stress test and a matched \texttt{Binary} linear control to disentangle variability supervision from linguistic QA formatting.
+Closest to our setup, OpenTSLM \citep{langer2025opentslm} compares text serialization, soft prompts, and Flamingo-style cross-attention \citep{alayrac2022flamingo} on medical and activity time series, while soft-prompt and prefix tuning \citep{lester2021prompt,li2021prefix} prepend learned embeddings across all layers.
+We extend this line by comparing soft-prompt and \emph{single-site} late-layer residual cross-attention adapters of matched parameter scale ($110{,}086$ and $112{,}646$ parameters), measuring unseen-subject scaling under strict subject splits \citep{anguita2013ucihar}, and quantifying zero-shot text-QA retention under paired unrelated sensor windows.
+Inspired by temporal-reversal tests in wearable self-supervised learning \citep{yuan2024ssl}, we combine exact half-window variability supervision with a strict 4-question forward/reversed stress test and a matched \mname{Binary} linear control to separate variability supervision from English QA formatting.
 
 % =====================================================================
 \section{Task and Method}
 % =====================================================================
 
 \subsection{Task Definition and Exact Half-Variability Supervision}
-Each UCI HAR sample $\mathbf{X} \in \mathbb{R}^{128 \times 3}$ records 2.56\,s of 50\,Hz tri-axial total acceleration (\texttt{total\_acc\_x/y/z}, gravity retained, rounded to $0.001\,g$) with subject ID $u$ and six-class label $y \in \{0,\dots,5\}$ (\texttt{WALKING}, \texttt{WALKING\_UPSTAIRS}, \texttt{WALKING\_DOWNSTAIRS}, \texttt{SITTING}, \texttt{STANDING}, \texttt{LAYING}).
-Over frozen \texttt{Qwen2.5-1.5B-Instruct} (28 layers, $d = 1536$, BF16), every method trains an identical FP32 six-class head $\mathbf{W}_{\text{act}} \in \mathbb{R}^{6 \times 1536}$ reading the final hidden state at the last valid token (\texttt{?}, ID 30) of: \emph{``Which activity does this accelerometer window show?''}
+Each UCI HAR window $\mathbf{X} \in \mathbb{R}^{128 \times 3}$ captures $2.56\,\mathrm{s}$ of $50\,\mathrm{Hz}$ tri-axial total acceleration (\code{total\_acc\_x/y/z}, gravity retained, rounded to $0.001\,g$) with subject ID $u$ and six-class label $y \in \{0,\dots,5\}$ (\cls{Walking}, \cls{Upstairs}, \cls{Downstairs}, \cls{Sitting}, \cls{Standing}, \cls{Laying}).
+Over frozen Qwen2.5-1.5B-Instruct (28 layers, $d = 1{,}536$, $\mathrm{BF16}$), every interface trains an identical FP32 six-class linear head $\mathbf{W}_{\mathrm{act}} \in \mathbb{R}^{6 \times 1536}$ reading the final-layer hidden state at the last valid token (\code{?}, ID~30) of: \emph{``Which activity does this accelerometer window show?''}
 
-For exact same-window auxiliary supervision, we map $\mathbf{X}$ to integer milli-$g$ values $\tilde{\mathbf{X}} = \operatorname{rint}(1000\,\mathbf{X}) \in \mathbb{Z}^{128 \times 3}$, split into halves of $M = 64$ samples ($h \in \{0, 1\}$), and compare summed three-axis variance numerators:
+For exact same-window auxiliary supervision, we map $\mathbf{X}$ to integer milli-$g$ values $\tilde{\mathbf{X}} = \operatorname{round}(1000\,\mathbf{X}) \in \mathbb{Z}^{128 \times 3}$, split it into halves of $M = 64$ samples ($h \in \{0, 1\}$), and compare summed three-axis variance numerators:
 \begin{equation}
   \begin{aligned}
     V_h(\tilde{\mathbf{X}})
     &= \sum_{c=1}^{3} \Biggl[\, M \sum_{t=1}^{M} \tilde{X}_{h,t,c}^{2}
-      - \Biggl(\sum_{t=1}^{M} \tilde{X}_{h,t,c}\Biggr)^{\!2} \,\Biggr], \\[2.5pt]
+      - \Biggl(\sum_{t=1}^{M} \tilde{X}_{h,t,c}\Biggr)^{\!2} \,\Biggr], \\[3pt]
     z &= \begin{cases}
       0,  & \text{if } V_0 > V_1, \\
       1,  & \text{if } V_1 > V_0, \\
@@ -141,56 +156,56 @@ For exact same-window auxiliary supervision, we map $\mathbf{X}$ to integer mill
   \end{aligned}
   \label{eq:var}
 \end{equation}
-Tied windows ($z = -1$; 0 occur in UCI HAR) are excluded from auxiliary loss.
-Time-reversal ($\mathbf{X}_{\text{rev}}[t] = \mathbf{X}[127 - t]$) preserves every sample value, global variance, and step magnitude while strictly flipping $z \mapsto 1 - z$.
+Tied windows ($z = -1$; none occur in UCI HAR) are excluded from the auxiliary loss.
+Time reversal ($\mathbf{X}_{\mathrm{rev}}[t] = \mathbf{X}[127 - t]$) preserves every sample value, whole-window variance, and adjacent step magnitude while strictly flipping $z \mapsto 1 - z$.
 
 \subsection{Three Sensor-to-LLM Interfaces and Auxiliary Controls}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.95\linewidth]{figures/architecture.pdf}
-  \vspace{-4pt}
-  \caption{Three sensor-to-LLM interfaces for a $128\times3$ accelerometer window and an activity question. Ice-blue modules are frozen and soft-amber modules are trainable. Dashed panels show (a)~numerical serialization and (b)~soft prompt tokens. Solid teal panels show (c)~cross-attention with the layer~23 bypass and (d)~its projected signal attention and residual addition before BF16 layer~24. All three classifiers read the question's final token.}
+  \vspace{-3pt}
+  \caption{Three sensor-to-LLM interfaces for a $128 \times 3$ accelerometer window and an activity question. Ice-blue modules are frozen and soft-coral modules are trainable. Dashed panels show (a)~numerical serialization and (b)~soft-prompt tokens; solid blue panels show (c)~cross-attention with the layer-23 bypass and (d)~its projected signal attention and residual addition before $\mathrm{BF16}$ layer~24. Every classifier reads the question's final token.}
   \label{fig:arch}
 \end{figure}
 
-\cref{fig:arch} summarizes the three interfaces, all freezing every Qwen weight (\texttt{eval()} mode, zero parameter gradients):
-\begin{itemize}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
-  \item \textbf{Numerical text (\texttt{numeric\_text}, 9,222 params):} Each window is serialized as a header, 128 CSV rows (\texttt{x,y,z} to 3 decimals), and the activity question (2,327--2,455 tokens). We cache the frozen last-layer \texttt{?} vector once per split (right-padded, BF16, \texttt{sdpa}) and train only the FP32 head $\mathbf{W}_{\text{act}}$.
-  \item \textbf{Common \texttt{SignalEncoder} Architecture and Soft Prompt (\texttt{soft\_prompt}, 110,086 params):} Both adapters use an FP32 \texttt{Conv1d(3, 64, k=5, pad=2, replicate)} (1,024 params), GELU, average pooling with kernel/stride $p \in \{16, 8\}$ yielding $P = 128/p \in \{8, 16\}$ patches, and fixed sinusoidal positional encodings \citep{vaswani2017attention} at patch centers $c_k = kp + (p - 1)/2$. Halving $p = 16 \to 8$ doubles temporal resolution with \emph{zero} added parameters. Soft Prompt projects $\mathbb{R}^{64} \to \mathbb{R}^{1536}$ (99,840 params, $\mathcal{N}(0, 0.0025^2)$ init) and prepends $P$ BF16 tokens before the prompt embeddings ($1{,}024 + 99{,}840 + 9{,}222 = 110{,}086$ params).
-  \item \textbf{Late-layer residual cross-attention (\texttt{cross\_attention}, 112,646 params):} We insert one FP32 multi-head cross-attention residual block ($H = 4$ heads, $d_h = 8$, $d_{\text{ca}} = 32$) between Qwen layers 23 and 24 (0-indexed). Given layer-23 hidden states $\mathbf{H} \in \mathbb{R}^{B \times T \times 1536}$ and patches $\mathbf{S} \in \mathbb{R}^{B \times P \times 64}$,
+\cref{fig:arch} summarizes the three interfaces, each keeping all Qwen weights frozen (\code{eval()} mode, zero parameter gradients):
+\begin{itemize}[leftmargin=1.35em,itemsep=1.2pt,topsep=2pt]
+  \item \textbf{Numerical text (\code{numeric\_text}, 9,222 params):} Each window is serialized as a header, 128 CSV rows (\code{x,y,z} to 3 decimals), and the activity question ($2{,}327$--$2{,}455$ tokens). We cache the frozen final-layer \code{?} vector once per split (right-padded, $\mathrm{BF16}$, \code{sdpa}) and train only the FP32 head $\mathbf{W}_{\mathrm{act}}$.
+  \item \textbf{Shared \code{SignalEncoder} and soft prompt (\code{soft\_prompt}, 110,086 params):} Both adapters share an FP32 \code{Conv1d(3, 64, k=5, pad=2, replicate)} ($1{,}024$ params), $\operatorname{GELU}$, average pooling with kernel/stride $p \in \{16, 8\}$ yielding $P = 128 / p \in \{8, 16\}$ patches, and fixed sinusoidal positional encodings \citep{vaswani2017attention} at patch centers $c_k = kp + (p - 1)/2$. Halving $p = 16 \to 8$ doubles temporal resolution with \emph{zero} added parameters. Soft prompts project $\mathbb{R}^{64} \to \mathbb{R}^{1536}$ ($99{,}840$ params, $\mathcal{N}(0, 0.0025^2)$ initialization) and prepend $P$ $\mathrm{BF16}$ tokens before prompt embeddings ($1{,}024 + 99{,}840 + 9{,}222 = 110{,}086$ params).
+  \item \textbf{Late-layer residual cross-attention (\code{cross\_attention}, 112,646 params):} We insert one FP32 multi-head cross-attention residual block ($H = 4$ heads, $d_h = 8$, $d_{\mathrm{ca}} = 32$) between Qwen layers 23 and 24 (0-indexed). Given layer-23 hidden states $\mathbf{H} \in \mathbb{R}^{B \times T \times 1536}$ and patches $\mathbf{S} \in \mathbb{R}^{B \times P \times 64}$,
   \begin{equation}
-    \begin{gathered}
-      \mathbf{Q} = \mathbf{W}_q \operatorname{LN}(\mathbf{H}_{\text{fp32}}), \qquad
+    \begin{aligned}
+      \mathbf{Q} &= \mathbf{W}_q \operatorname{LN}(\mathbf{H}_{\mathrm{fp32}}), \qquad
       \mathbf{K} = \mathbf{W}_k \operatorname{LN}(\mathbf{S}), \qquad
       \mathbf{V} = \mathbf{W}_v \operatorname{LN}(\mathbf{S}), \\[2.5pt]
-      \Delta = \mathbf{W}_o \operatorname{Softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{8}}\right) \mathbf{V},
-    \end{gathered}
+      \Delta &= \mathbf{W}_o \operatorname{Softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^{\top}}{\sqrt{8}}\right) \mathbf{V},
+    \end{aligned}
     \label{eq:xattn}
   \end{equation}
-  with non-affine \texttt{LayerNorm} ($\epsilon = 10^{-5}$), bias-free projections (Xavier; $\mathbf{W}_o \sim \mathcal{N}(0, 0.0025^2)$), zero-masked padding in $\Delta$, and residual $(\mathbf{H}_{\text{fp32}}+\Delta)_{\text{bf16}}$ into layer 24 ($1{,}024 + 102{,}400 + 9{,}222 = 112{,}646$ params, 0.0073\% of Qwen). Skipping the block when \texttt{signals=None} guarantees bit-exact text-only equivalence (max diff $= 0$).
+  with non-affine $\operatorname{LayerNorm}$ ($\epsilon = 10^{-5}$), bias-free projections (Xavier; $\mathbf{W}_o \sim \mathcal{N}(0, 0.0025^2)$), zero-masked padding in $\Delta$, and residual $(\mathbf{H}_{\mathrm{fp32}} + \Delta)_{\mathrm{bf16}}$ feeding layer~24 ($1{,}024 + 102{,}400 + 9{,}222 = 112{,}646$ params, $0.0073\%$ of Qwen). Skipping the block when \code{signals=None} guarantees bit-exact text-only equivalence ($\max |\Delta| = 0$).
 \end{itemize}
 
 \paragraph{Same-window auxiliary supervision and 4-question reversal stress test.}
-On the $p = 16$ soft-prompt adapter, we minimize $\mathcal{L} = \mathcal{L}_{\mathrm{CE}}(\hat{\mathbf{y}}_{\text{act}}, y) + 0.5\,\mathcal{L}_{\text{aux}}$ under two controls sharing label $z$:
-(1) \textbf{\texttt{Temporal QA} (\texttt{qa}, 110,086 params)} appends a 20-token English suffix (\emph{``Which half has \{greater/lower\} acceleration variability? A. First half / B. Second half / Answer:''}) after \texttt{?}. Qwen's causal mask keeps the \texttt{?} readout identical, while frozen \texttt{lm\_head} scores \texttt{" A"} (ID 362) vs.\ \texttt{" B"} (ID 425) at \texttt{:} (ID 25), alternating \texttt{greater}/\texttt{lower} across 8 epochs (4 each).
-(2) \textbf{\texttt{Binary} control (\texttt{binary}, 111,623 params)} adds an FP32 linear head $\mathbb{R}^{1536} \to \mathbb{R}$ (+1,537 params) at \texttt{?} predicting $\mathbb{I}[z = 0]$ via BCE.
-At test time, our \textbf{4-question consistency test} runs every eligible window in original and reversed order with both \texttt{greater} and \texttt{lower}; success requires all 4 answers correct (random independent baseline $= 1/16 = 6.25\%$).
+On the $p = 16$ soft-prompt adapter, we minimize $\mathcal{L} = \mathcal{L}_{\mathrm{CE}}(\hat{\mathbf{y}}_{\mathrm{act}}, y) + 0.5\,\mathcal{L}_{\mathrm{aux}}$ under two controls sharing label $z$:
+(1)~\mname{Temporal QA} (\code{qa}, $110{,}086$ params) appends a 20-token English suffix (\emph{``Which half has \{greater/lower\} acceleration variability? A.~First half / B.~Second half / Answer:''}) after \code{?}. Causal masking leaves the \code{?} readout unchanged, while frozen \code{lm\_head} scores \code{" A"} (ID~362) vs.\ \code{" B"} (ID~425) at \code{:} (ID~25), alternating \code{greater}/\code{lower} across 8 epochs (4 each).
+(2)~\mname{Binary} control (\code{binary}, $111{,}623$ params) adds an FP32 linear head $\mathbb{R}^{1536} \to \mathbb{R}$ ($+1{,}537$ params) at \code{?} predicting $\mathbb{I}[z = 0]$ via BCE.
+At test time, our 4-question consistency test evaluates every eligible window in original and reversed order with both \code{greater} and \code{lower}; success requires all 4 answers correct (independent random guessing $= 1/16 = 6.25\%$).
 
 % =====================================================================
 \section{Experimental Setup}
 % =====================================================================
 
 \paragraph{Strict subject-level splits and ARC-Easy protocol.}
-From UCI HAR \citep{anguita2013ucihar} (10,299 windows, 30 subjects), we sort the 21 official training subjects ascending and permute once via NumPy \texttt{PCG64(20261124)}: the first 4 (\texttt{[19, 28, 1, 23]}, 1,461 windows) form validation, and the remaining 17 form nested subsets of 4, 8, 12, and 17 subjects (1,376, 2,762, 4,194, and 5,891 windows).
-The official 9-subject test split (\texttt{[2, 4, 9, 10, 12, 13, 18, 20, 24]}, 2,947 windows) is held out strictly until final evaluation.
-For text retention, we evaluate all 570 validation items of \texttt{allenai/ai2\_arc} \texttt{ARC-Easy} (pinned rev.\ \texttt{210d026f}; 1 three-, 567 four-, 2 five-choice, numeric keys mapped to \texttt{A--D}), sorted by \texttt{id} and paired without replacement with fixed unrelated windows from \texttt{training\_subset(4)} via \texttt{PCG64(20261124)}.
-Each method scores valid option columns (\texttt{" A"--" E"}) via frozen \texttt{lm\_head} at \texttt{Answer:} and reports accuracy and answer-change rate vs.\ pure-text Qwen (517/570 = 90.70\%).
+From UCI HAR \citep{anguita2013ucihar} ($10{,}299$ windows, 30 subjects), we sort the 21 official training subjects ascending and permute once via NumPy \code{PCG64(20261124)}: the first 4 ($\{19, 28, 1, 23\}$, $1{,}461$ windows) form validation, and the remaining 17 form nested subsets of 4, 8, 12, and 17 subjects ($1{,}376$, $2{,}762$, $4{,}194$, and $5{,}891$ windows).
+The official 9-subject test split ($\{2, 4, 9, 10, 12, 13, 18, 20, 24\}$, $2{,}947$ windows) is held out strictly until final evaluation.
+For text retention, we evaluate all 570 validation questions of ARC-Easy (\code{allenai/ai2\_arc}, revision \code{210d026f}; 1 three-, 567 four-, 2 five-choice, numeric keys mapped to A--D), sorted by \code{id} and paired without replacement with fixed unrelated windows from \code{training\_subset(4)} via \code{PCG64(20261124)}.
+Each method scores valid option tokens (\code{" A"}--\code{" E"}) via frozen \code{lm\_head} at \code{Answer:} and reports accuracy and answer-change rate relative to pure-text Qwen ($517/570 = 90.70\%$).
 
 \paragraph{Matched 40-run training schedule and hardware.}
-All runs use pinned Qwen2.5-1.5B-Instruct (\texttt{989aa798}), AdamW \citep{loshchilov2019adamw} (weight decay 0.01; LR $3 \times 10^{-4}$ encoders/adapters, $10^{-3}$ heads), batch size 32, 8 epochs, and seeds \texttt{42}/\texttt{43}, selecting checkpoints by highest validation Macro-F1 (earliest epoch on ties).
-The 40-run grid covers 4 scales $\times$ 2 seeds for numerical text, plain soft prompt, \texttt{QA} soft prompt, and cross-attention (32 runs); 4/17 subjects $\times$ 2 seeds for \texttt{Binary} soft prompt (4); and 17-subject $p = 8$ ablations $\times$ 2 seeds for plain soft prompt and cross-attention (4).
-All runs executed on an AMD Instinct MI308X VF GPU (191.69\,GiB HBM3, ROCm \texttt{7.2.53211}, PyTorch \texttt{2.12.0}, Transformers \texttt{4.57.6}, \texttt{sdpa}); exact prompts, pinned revisions, and all 40 runs appear in Appendices~\ref{app:prompts}--\ref{app:all40}.
+All runs use pinned Qwen2.5-1.5B-Instruct (\code{989aa798}), AdamW \citep{loshchilov2019adamw} (weight decay $0.01$; learning rate $3 \times 10^{-4}$ for encoders/adapters and $10^{-3}$ for linear heads), batch size 32, 8 epochs, and seeds $s \in \{42, 43\}$, selecting checkpoints by highest validation Macro-F1 (earliest epoch on ties).
+The 40-run grid covers 4 scales $\times$ 2 seeds for numerical text, plain soft prompt, \mname{QA} soft prompt, and cross-attention (32 runs); 4/17 subjects $\times$ 2 seeds for \mname{Binary} soft prompt (4); and 17-subject $p = 8$ ablations $\times$ 2 seeds for plain soft prompt and cross-attention (4).
+All runs executed on an AMD Instinct MI308X VF GPU ($191.69\,\mathrm{GiB}$ HBM3, ROCm \code{7.2.53211}, PyTorch \code{2.12.0}, Transformers \code{4.57.6}, \code{sdpa}); exact prompts, pinned revisions, and all 40 runs appear in Appendices~\ref{app:prompts}--\ref{app:all40}.
 
 % =====================================================================
 \section{Results and Analysis}
@@ -200,68 +215,71 @@ All runs executed on an AMD Instinct MI308X VF GPU (191.69\,GiB HBM3, ROCm \text
 
 \begin{table}[htbp]
   \centering
-  \caption{17-subject models: HAR on 2,947 windows and ARC-Easy on 570 questions. F1 shows \texttt{s42}/\texttt{s43} $\to$ mean. Changed answers are relative to pure-text Qwen. The last column gives peak GiB / training windows per second; $^\ast$marks numerical-text feature extraction in tokens per second. Best adapter means are \textbf{bold}.}
+  \caption{17-subject models: HAR on 2,947 official test windows and ARC-Easy on 570 validation questions. Macro-F1 reports both seeds ($s{=}42 / 43$) and their mean; answer changes are relative to pure-text Qwen. Peak memory and speed report training $\mathrm{GiB}$ and $\mathrm{win/s}$ ($^\ast$marks numerical-text feature extraction in $\mathrm{tok/s}$). Best adapter means per column are in \textbf{bold}.}
   \label{tab:main}
-  \setlength{\tabcolsep}{2pt}
   \small
-  \begin{tabularx}{\linewidth}{@{}l c r c c c c >{\centering\arraybackslash}X@{}}
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabular}{@{}l c r c r r r r r@{}}
     \toprule
-    Method & $p$ & Params & Test F1 & \shortstack{HAR\\Acc.\%} & \shortstack{ARC\\Acc.\%} & \shortstack{Changed\\\%} & \shortstack{Peak GiB\\/ speed} \\
+    & & & \multicolumn{2}{c}{Test Macro-F1} & \multicolumn{1}{c}{HAR} & \multicolumn{2}{c}{ARC-Easy (\%)} & \multicolumn{1}{c}{Compute} \\
+    \cmidrule(lr){4-5} \cmidrule(lr){7-8}
+    Method & $p$ & \multicolumn{1}{c}{Params} & $s{=}42\ /\ 43$ & \multicolumn{1}{c}{Mean} & \multicolumn{1}{c}{Acc.\,\%} & \multicolumn{1}{c}{Acc.} & \multicolumn{1}{c}{Chg.} & \multicolumn{1}{c}{GiB / speed} \\
     \midrule
-    Pure text & --- & 0 & --- & --- & 90.70 & 0.00 & --- \\
-    Numerical text & --- & 9,222 & 0.5945 / 0.7234 $\to$ 0.6589 & 67.8 & 86.32 & 8.07 & 4.21$^\ast$ / 25.9K$^\ast$ \\
+    Pure text & --- & 0 & --- & \multicolumn{1}{c}{---} & \multicolumn{1}{c}{---} & 90.70 & 0.00 & \multicolumn{1}{c}{---} \\
+    Numerical text & --- & 9,222 & 0.5945 / 0.7234 & 0.6589 & 67.8 & 86.32 & 8.07 & 4.21$^\ast$ / 25.9K$^\ast$ \\
     \midrule
-    Soft prompt: plain & 16 & 110,086 & 0.6134 / 0.6040 $\to$ 0.6087 & 64.1 & 45.26 & 55.00 & 4.05 / 537 \\
-    Soft prompt: QA & 16 & 110,086 & 0.4107 / 0.6070 $\to$ 0.5088 & 55.4 & 80.53 & 17.28 & 5.32 / 372 \\
-    Soft prompt: binary & 16 & 111,623 & 0.7602 / 0.7010 $\to$ 0.7306 & 74.1 & 70.53 & 29.56 & 4.05 / 531 \\
-    Cross-attention & 16 & 112,646 & 0.7036 / 0.7456 $\to$ 0.7246 & 74.5 & 90.09 & 0.96 & \textbf{3.12} / \textbf{817} \\
+    Soft prompt: plain & 16 & 110,086 & 0.6134 / 0.6040 & 0.6087 & 64.1 & 45.26 & 55.00 & 4.05 / 537 \\
+    Soft prompt: \mname{QA} & 16 & 110,086 & 0.4107 / 0.6070 & 0.5088 & 55.4 & 80.53 & 17.28 & 5.32 / 372 \\
+    Soft prompt: \mname{Binary} & 16 & 111,623 & 0.7602 / 0.7010 & 0.7306 & 74.1 & 70.53 & 29.56 & 4.05 / 531 \\
+    Cross-attention & 16 & 112,646 & 0.7036 / 0.7456 & 0.7246 & 74.5 & 90.09 & 0.96 & \textbf{3.12} / \textbf{817} \\
     \midrule
-    Soft prompt: plain & 8 & 110,086 & 0.7867 / 0.8127 $\to$ \textbf{0.7997} & \textbf{80.3} & 41.84 & 58.60 & 4.62 / 486 \\
-    Cross-attention & 8 & 112,646 & 0.7894 / 0.7975 $\to$ 0.7935 & 79.8 & \textbf{90.44} & \textbf{0.44} & \textbf{3.12} / 812 \\
+    Soft prompt: plain & 8 & 110,086 & 0.7867 / 0.8127 & \textbf{0.7997} & \textbf{80.3} & 41.84 & 58.60 & 4.62 / 486 \\
+    Cross-attention & 8 & 112,646 & 0.7894 / 0.7975 & 0.7935 & 79.8 & \textbf{90.44} & \textbf{0.44} & \textbf{3.12} / 812 \\
     \bottomrule
-  \end{tabularx}
+  \end{tabular}
 \end{table}
 
-\cref{tab:main} (visualized in Appendix~\ref{app:figs}, \cref{fig:ablation}) reports the 17-subject official test outcomes.
-At $p = 16$, \textbf{Cross-Attention} reaches \textbf{0.7246} Macro-F1 (74.5\% accuracy), outperforming Numerical Text (0.6589, wide seed spread 0.5945 vs.\ 0.7234) and Plain Soft Prompt (0.6087).
-Per-class recalls explain Plain Soft Prompt's lag at $p = 16$: \texttt{WALKING} recall collapses to 18.5\% (vs.\ 88.3\% for Cross-Attention and 88.9\% for Numerical Text), whereas static \texttt{LAYING} reaches 95.0\%.
+\cref{tab:main} (visualized in Appendix~\ref{app:figs}, \cref{fig:ablation}) summarizes the 17-subject official test outcomes.
+At $p = 16$, cross-attention reaches $0.7246$ Macro-F1 ($74.5\%$ accuracy), outperforming numerical text ($0.6589$, wide seed spread $0.5945$ vs.\ $0.7234$) and plain soft prompts ($0.6087$).
+Per-class recalls explain the plain soft-prompt lag at $p = 16$: \cls{Walking} recall drops to $18.5\%$ (vs.\ $88.3\%$ for cross-attention and $88.9\%$ for numerical text), while static \cls{Laying} reaches $95.0\%$.
 
-Halving pooling stride ($p = 16 \to 8$; 0.32\,s $\to$ 0.16\,s per patch, zero added parameters) boosts both adapters dramatically: Plain Soft Prompt jumps \textbf{+0.1910} to \textbf{0.7997} (\texttt{WALKING} recall 18.5\% $\to$ 82.0\%, peak 0.8127 on s43), while Cross-Attention rises \textbf{+0.0689} to \textbf{0.7935} (\texttt{UPSTAIRS} 46.2\% $\to$ 62.4\%, \texttt{DOWNSTAIRS} 55.1\% $\to$ 81.7\%).
-Shorter patches may preserve temporal features useful for separating walking from stair activities.
+Halving pooling stride ($p = 16 \to 8$; $0.32\,\mathrm{s} \to 0.16\,\mathrm{s}$ per patch, zero added parameters) yields large gains for both adapters: plain soft prompts rise by $+0.1910$ to $0.7997$ (\cls{Walking} recall $18.5\% \to 82.0\%$, peak $0.8127$ on $s{=}43$), while cross-attention rises by $+0.0689$ to $0.7935$ (\cls{Upstairs} $46.2\% \to 62.4\%$, \cls{Downstairs} $55.1\% \to 81.7\%$).
+Shorter patches likely preserve fine temporal cues needed to separate level walking from stair gaits.
 
 \subsection{Data Efficiency and Subject Generalization}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.93\linewidth]{figures/fig1_data_efficiency.pdf}
-  \vspace{-6pt}
-  \caption{Cross-subject Macro-F1 across 4, 8, 12, and 17 training subjects ($p = 16$, two seeds + mean). Cross-Attention scales monotonically; 17-subject \texttt{Binary} lifts Soft Prompt by +0.1219.}
+  \vspace{-5pt}
+  \caption{Cross-subject Macro-F1 across 4, 8, 12, and 17 training subjects ($p = 16$, two seeds and mean). Cross-attention scales monotonically; 17-subject \mname{Binary} lifts soft-prompt F1 by $+0.1219$.}
   \label{fig:scaling}
 \end{figure}
 
-\cref{fig:scaling} shows unseen-subject scaling from 4 to 17 training subjects.
-Cross-Attention ($p = 16$) climbs monotonically from 0.5740 (4 subjects) $\to$ 0.6601 (8) $\to$ 0.6829 (12) $\to$ 0.7246 (17) with narrow seed spread ($\le 0.042$).
-Numerical Text is strong at 8--12 subjects (0.6646, 0.7141) but turns unstable at 17 subjects (s42 falls to 0.5945 as \texttt{STANDING} recall drops to 20.1\%).
-Plain Soft Prompt lags at 4--8 subjects (0.4076, 0.4327) before jumping at 12 (0.6020).
-Across the 9 held-out test subjects (Appendix~\ref{app:figs}, \cref{fig:confsubj}), matched-$p = 16$ Cross-Attention beats Plain Soft Prompt on 8 of 9 subjects (mean 0.6914, range 0.5427 on S9 to 0.8225 on S24; at $p = 8$, mean 0.7694, peak 0.9506 on S24).
+\cref{fig:scaling} tracks unseen-subject scaling from 4 to 17 training subjects.
+Cross-attention ($p = 16$) climbs monotonically from $0.5740$ (4 subjects) $\to 0.6601$ (8) $\to 0.6829$ (12) $\to 0.7246$ (17) with narrow seed spread ($\le 0.042$).
+Numerical text performs well at 8--12 subjects ($0.6646, 0.7141$) but becomes unstable at 17 subjects ($s{=}42$ falls to $0.5945$ as \cls{Standing} recall drops to $20.1\%$).
+Plain soft prompts lag at 4--8 subjects ($0.4076, 0.4327$) before jumping at 12 subjects ($0.6020$).
+Across the 9 held-out test subjects (Appendix~\ref{app:figs}, \cref{fig:confsubj}), matched-$p = 16$ cross-attention outperforms plain soft prompts on 8 of 9 subjects (mean $0.6914$, range $0.5427$ on S9 to $0.8225$ on S24; at $p = 8$, mean $0.7694$, peak $0.9506$ on S24).
 
 \subsection{Text Retention, Auxiliary Double Dissociation, and Compute Efficiency}
 
-\cref{fig:tqaarc} (right) exposes the sharpest operational contrast.
-Pure-text frozen Qwen scores \textbf{90.70\%} (517/570) on ARC-Easy; prepending 128 CSV rows (\texttt{numeric\_text}) drops accuracy to 86.32\% (8.07\% changed).
-Prepending \textbf{Plain Soft Prompts} severely disrupts \texttt{lm\_head}: 17-subject $p = 16$ collapses to \textbf{45.26\%} (28.07\%/62.46\%; 55.00\% changed) and $p = 8$ falls to \textbf{41.84\%} (58.60\% changed).
-\textbf{Cross-Attention} retains \textbf{90.00\%--90.53\%} across \emph{all 10 runs} (4--17 subjects, $p = 16/8$), altering 2--6 of 570 answers (0.35\%--1.05\%; \textbf{0.44\%} at 17-subject $p = 8$). Its residual enters after layer 23, with layers 0--23 processing text alone; this placement is a possible explanation for the observed retention.
+\cref{fig:tqaarc} (right) reveals the sharpest operational contrast.
+Pure-text frozen Qwen scores $90.70\%$ ($517/570$) on ARC-Easy; prepending 128 CSV rows reduces accuracy to $86.32\%$ ($8.07\%$ changed).
+Prepending plain soft prompts severely disrupts \code{lm\_head}: 17-subject $p = 16$ drops to $45.26\%$ ($28.07\% / 62.46\%$; $55.00\%$ changed) and $p = 8$ falls to $41.84\%$ ($58.60\%$ changed).
+Cross-attention retains $90.00\%$--$90.53\%$ across \emph{all 10 runs} (4--17 subjects, $p \in \{16, 8\}$), altering only 2--6 of 570 answers ($0.35\%$--$1.05\%$; $0.44\%$ at 17-subject $p = 8$). Because its residual enters after layer~23, layers 0--23 process text undisturbed, offering a plausible mechanism for this retention.
 
-Comparing the same-window auxiliary controls (\texttt{qa} vs.\ \texttt{binary} vs.\ \texttt{plain}, $p = 16$) reveals a crisp \textbf{double dissociation}:
-\begin{itemize}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
-  \item \textbf{Activity F1:} At 4 subjects, gaps are minor (\texttt{qa$-$plain} $= -0.0005$, \texttt{binary$-$plain} $= +0.0218$). At 17 subjects, \textbf{\texttt{Binary} boosts Soft Prompt Macro-F1 by +0.1219} (0.6087 $\to$ \textbf{0.7306}; s42: +0.1468, s43: +0.0970), raising \texttt{WALKING} recall from 18.5\% to 75.4\% and exceeding $p = 16$ Cross-Attention (0.7246). \texttt{Temporal QA} reaches 0.5088 mean F1 (\texttt{qa$-$plain} $= -0.0999$); s42 selects epoch 3 and scores 0.4107, while s43 scores 0.6070.
-  \item \textbf{Text retention:} \texttt{Temporal QA} raises 17-subject ARC-Easy accuracy from 45.26\% (\texttt{plain}) to \textbf{80.53\%} (answer changes 55.00\% $\to$ 17.28\%; 80.4\%--84.0\% across all 4 scales). QA gradients pass through frozen \texttt{lm\_head}; \texttt{plain} and \texttt{binary} use separate linear heads (\texttt{binary}: 70.53\% ARC-Easy). Language-space regularization is a possible explanation for the retention gain.
+Comparing the same-window auxiliary controls (\mname{QA} vs.\ \mname{Binary} vs.\ plain, $p = 16$) reveals a crisp \emph{double dissociation}:
+\begin{itemize}[leftmargin=1.35em,itemsep=1.2pt,topsep=2pt]
+  \item \textbf{Activity F1:} At 4 subjects, gaps are small ($\Delta_{\mathrm{QA}} = -0.0005$, $\Delta_{\mathrm{Bin}} = +0.0218$ relative to plain). At 17 subjects, \mname{Binary} lifts soft-prompt Macro-F1 by $+0.1219$ ($0.6087 \to 0.7306$; $s{=}42$: $+0.1468$, $s{=}43$: $+0.0970$), raising \cls{Walking} recall from $18.5\%$ to $75.4\%$ and exceeding $p = 16$ cross-attention ($0.7246$). \mname{Temporal QA} reaches $0.5088$ mean F1 ($\Delta_{\mathrm{QA}} = -0.0999$; $s{=}42$ selects epoch~3 at $0.4107$, $s{=}43$ scores $0.6070$).
+  \item \textbf{Text retention:} \mname{Temporal QA} recovers 17-subject ARC-Easy accuracy from $45.26\%$ (plain) to $80.53\%$ (answer changes $55.00\% \to 17.28\%$; $80.4\%$--$84.0\%$ across all four scales). QA gradients flow through frozen \code{lm\_head}, whereas plain and \mname{Binary} train separate linear heads (\mname{Binary}: $70.53\%$ ARC-Easy), pointing to language-space regularization as a plausible factor.
 \end{itemize}
 
 \paragraph{Compute and memory footprint.}
-Among the 17-subject adapters on MI308X (\cref{tab:main}), Cross-Attention has the highest training throughput and lowest peak VRAM: 8 epochs take 59--60\,s (812--817\,win/s) at \textbf{3.12\,GiB} for both $p = 16$ and $p = 8$. Layers 0--23 process only 8 text tokens.
-Soft Prompt prepends 8--16 tokens across all 28 layers (486--537\,win/s, 4.05--4.62\,GiB), and adding 20 \texttt{qa} suffix tokens lowers speed to 372\,win/s at 5.32\,GiB.
-Numerical Text trains its CPU head in 1.3\,s but incurs 662\,s of GPU feature extraction (train 530.3\,s + val 131.6\,s; test 266.6\,s) at 4.21\,GiB.
+Among 17-subject adapters on MI308X (\cref{tab:main}), cross-attention achieves the highest throughput and lowest peak VRAM: 8 epochs complete in $59$--$60\,\mathrm{s}$ ($812$--$817\,\mathrm{win/s}$) at $3.12\,\mathrm{GiB}$ for both $p = 16$ and $p = 8$, since layers 0--23 process only 8 text tokens.
+Soft prompts prepend 8--16 tokens across all 28 layers ($486$--$537\,\mathrm{win/s}$, $4.05$--$4.62\,\mathrm{GiB}$), and adding 20 \mname{QA} suffix tokens slows training to $372\,\mathrm{win/s}$ at $5.32\,\mathrm{GiB}$.
+Numerical text trains its CPU head in $1.3\,\mathrm{s}$ but incurs $662\,\mathrm{s}$ of GPU feature extraction ($530.3\,\mathrm{s}$ train $+ 131.6\,\mathrm{s}$ validation; $266.6\,\mathrm{s}$ test) at $4.21\,\mathrm{GiB}$.
 
 % =====================================================================
 \section{Failures, Limitations, and Conclusion}
@@ -270,31 +288,31 @@ Numerical Text trains its CPU head in 1.3\,s but incurs 662\,s of GPU feature ex
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.92\linewidth]{figures/fig5_case_studies.pdf}
-  \vspace{-7pt}
-  \caption{Raw 2.56\,s test windows: (a) success (\texttt{test:755}, S9, \texttt{DOWNSTAIRS}, $p = 1.000$), (b) failure (\texttt{test:878}, S9, \texttt{UPSTAIRS}$\to$\texttt{WALKING}, $p = 0.971$), (c) Temporal QA trace (\texttt{test:520}, S4, \texttt{SITTING}) with 1.28\,s half split.}
+  \vspace{-6pt}
+  \caption{Raw $2.56\,\mathrm{s}$ test windows: (a)~correct prediction (\code{test:755}, S9, \cls{Downstairs}, $\prob = 1.000$), (b)~confident error (\code{test:878}, S9, \cls{Upstairs} $\to$ \cls{Walking}, $\prob = 0.971$), and (c)~Temporal QA trace (\code{test:520}, S4, \cls{Sitting}) with $1.28\,\mathrm{s}$ half split.}
   \label{fig:cases}
 \end{figure}
 
 \paragraph{Activity errors and BF16 output-logit ties.}
-\cref{fig:cases}(a--b) contrasts a clean gait success (\texttt{test:755}, sharp downward spikes on \texttt{acc\_x}) with a confident error (\texttt{test:878}, S9: Cross-Attention $p = 8$ s42 predicts \texttt{WALKING} for \texttt{WALKING\_UPSTAIRS} at $p = 0.971$).
-Across top runs (Appendix~\ref{app:figs}, \cref{fig:confsubj}), errors cluster into stairs-vs.-walking (\texttt{UPSTAIRS} $\to$ \texttt{WALKING}: 138 windows in \texttt{cross-attention-17-p8-s42}, 146 in \texttt{soft-prompt-plain-17-p8-s43}) and static posture (unidirectional \texttt{SITTING} $\to$ \texttt{STANDING}: 213 in \texttt{cross-attention-17-p16-s42}, 206 in \texttt{p8-s43}; bidirectional \texttt{SITTING} $\leftrightarrow$ \texttt{STANDING}: $108 + 105 = 213$ in \texttt{soft-prompt-plain-17-p8-s43}). Waist-mount orientation and cadence differences are possible contributing factors.
+\cref{fig:cases}(a--b) contrasts a clean gait success (\code{test:755}, sharp periodic spikes on \code{acc\_x}) with a confident error (\code{test:878}, S9: cross-attention $p = 8$, $s{=}42$ predicts \cls{Walking} for \cls{Upstairs} at $\prob = 0.971$).
+Across top runs (Appendix~\ref{app:figs}, \cref{fig:confsubj}), errors cluster into stairs-vs.-walking (\cls{Upstairs} $\to$ \cls{Walking}: 138 windows in cross-attention $p{=}8, s{=}42$; 146 in plain soft prompt $p{=}8, s{=}43$) and static posture (unidirectional \cls{Sitting} $\to$ \cls{Standing}: 213 in cross-attention $p{=}16, s{=}42$ and 206 in $p{=}8, s{=}43$; bidirectional \cls{Sitting} $\leftrightarrow$ \cls{Standing}: $108 + 105 = 213$ in plain soft prompt $p{=}8, s{=}43$). Waist-mount orientation and cadence variation are likely contributing factors.
 
-On Temporal QA, all 16 soft-prompt models score \textbf{0.00\%--0.98\%} all-4-correct (\cref{fig:tqaarc}, left), below the 6.25\% independent-random-guessing baseline. We examine two observed patterns:
-(1) \emph{Low sensitivity to order and wording}: \texttt{soft-prompt-plain-17-p16-s42} predicts \texttt{A} on 98.6\%--99.8\% of windows across the four conditions (flip rate 0.5\%--1.8\%) and has zero all-4-correct windows.
-(2) \emph{BF16 output-logit ties}: In the highest-scoring run (\texttt{soft-prompt-qa-17-p16-s43}, 29/2,947 = 0.98\%), \texttt{greater}/\texttt{lower} flip rates reach 18.2\%/20.9\%.
-Qwen's frozen \texttt{lm\_head} places \texttt{" A"} and \texttt{" B"} logits near $20.1$--$20.9$ (where 1 BF16 ULP $= 0.125$), while $\lvert \text{logit}_A - \text{logit}_B \rvert$ averages 0.088--0.116 across 2,947 windows. The stored logits show \textbf{47.2\%--49.1\% exact equality ($\text{logit}_A = \text{logit}_B$)} across the four conditions; ties default to \texttt{A}.
-On \texttt{test:520} (\cref{fig:cases}c, \cref{tab:tqa_case}), two of \texttt{SP-QA}'s four answers are exact ties (\texttt{20.250 vs.\ 20.250}, \texttt{20.750 vs.\ 20.750}), and \textbf{0 of the 29} all-4-correct windows achieve strictly positive margins on all four questions.
-These predictions indicate limited sensitivity to temporal order and question wording. BF16 output precision may contribute to the ties; its causal effect requires a precision-controlled comparison.
+On \mname{Temporal QA}, all 16 soft-prompt runs score $0.00\%$--$0.98\%$ all-4-correct (\cref{fig:tqaarc}, left), well below the $6.25\%$ independent-random baseline. We observe two failure mechanisms:
+(1)~\emph{Low sensitivity to order and wording:} plain soft prompt ($17$-subj., $p{=}16, s{=}42$) predicts \code{A} on $98.6\%$--$99.8\%$ of windows across all four conditions (flip rate $0.5\%$--$1.8\%$) with zero all-4-correct windows.
+(2)~\emph{BF16 output-logit ties:} In the highest-scoring run (\mname{QA}, $17$-subj., $p{=}16, s{=}43$; $29 / 2{,}947 = 0.98\%$), \code{greater}/\code{lower} flip rates reach $18.2\% / 20.9\%$.
+Frozen \code{lm\_head} places \code{" A"} and \code{" B"} logits near $20.1$--$20.9$ (where $1\,\mathrm{BF16\ ULP} = 0.125$), while $|\ell_A - \ell_B|$ averages only $0.088$--$0.116$ across $2{,}947$ windows. Stored logits exhibit $47.2\%$--$49.1\%$ exact equality ($\ell_A = \ell_B$) across the four conditions, with ties defaulting to \code{A}.
+On \code{test:520} (\cref{fig:cases}c, \cref{tab:tqa_case}), two of \mname{QA}'s four predictions are exact ties ($20.250$ vs.\ $20.250$, $20.750$ vs.\ $20.750$), and $0$ of the $29$ all-4-correct windows achieve strictly positive margins on all four questions.
+These patterns show weak sensitivity to temporal order and wording; BF16 output precision may contribute to ties, though isolating its causal effect requires a precision-controlled experiment.
 
 \paragraph{Limitations and conclusion.}
-Four caveats bound our study:
-(1) \textbf{Window overlap:} Adjacent UCI HAR windows overlap 50\%, creating within-subject temporal correlation despite strict subject disjointness.
-(2) \textbf{Subject/window co-scaling:} Growing subjects (4 $\to$ 17) simultaneously increases window count (1,376 $\to$ 5,891), measuring collection efficiency rather than diversity at fixed sample size.
-(3) \textbf{ARC-Easy scope:} Pairing ARC-Easy with an unrelated sensor window stress-tests language interference, not open-ended or sensor-grounded QA.
-(4) \textbf{Single backbone and horizon:} Results cover one frozen 1.5B LLM over 8 activity-selected epochs; longer schedules, FP32 \texttt{lm\_head} casting, or QA-selected checkpoints could alter \texttt{Temporal QA} convergence.
+Four caveats bound our findings:
+(1)~\emph{Window overlap:} Adjacent UCI HAR windows overlap by $50\%$, creating within-subject correlation despite strict subject disjointness.
+(2)~\emph{Subject/window co-scaling:} Scaling subjects ($4 \to 17$) simultaneously grows window count ($1{,}376 \to 5{,}891$), measuring data collection efficiency rather than subject diversity at fixed sample size.
+(3)~\emph{ARC-Easy scope:} Pairing ARC-Easy with unrelated sensor windows stress-tests text interference rather than sensor-grounded open QA.
+(4)~\emph{Single backbone and horizon:} Results cover one frozen $1.5\mathrm{B}$ LLM over 8 activity-selected epochs; longer schedules, FP32 \code{lm\_head} casting, or QA-selected checkpoints could alter \mname{Temporal QA} behavior.
 
-At 8-sample patching, Plain Soft Prompt achieves the highest mean activity Macro-F1 (\textbf{0.7997}); Cross-Attention achieves \textbf{0.7935} F1 with higher ARC-Easy accuracy (\textbf{90.44\%} vs.\ 41.84\%), lower peak training VRAM (3.12\,GiB), and higher training throughput (812\,win/s).
-At 17 subjects and $p = 16$, FP32 \texttt{Binary} improves Soft Prompt HAR by +0.1219 F1; \texttt{Temporal QA} improves ARC-Easy by 35.3 percentage points and scores below 1\% on reversal consistency. Frequent BF16 ties and language-space regularization remain possible explanations for these outcomes.
+At $p = 8$, plain soft prompts reach the highest mean activity Macro-F1 ($0.7997$), while cross-attention achieves nearly matching F1 ($0.7935$) alongside markedly stronger ARC-Easy retention ($90.44\%$ vs.\ $41.84\%$), lower peak VRAM ($3.12\,\mathrm{GiB}$), and higher throughput ($812\,\mathrm{win/s}$).
+At 17 subjects and $p = 16$, FP32 \mname{Binary} lifts soft-prompt HAR by $+0.1219$ F1, whereas \mname{Temporal QA} improves ARC-Easy by $35.3$ percentage points while scoring below $1\%$ on four-question reversal consistency.
 
 % =====================================================================
 % Back matter (excluded from 6-page main text limit)
@@ -306,51 +324,52 @@ This project was completed as a solo submission for CSC5051 (Track B12).
 \begin{table}[htbp]
   \centering
   \small
+  \renewcommand{\arraystretch}{1.12}
   \begin{tabularx}{\linewidth}{@{}l >{\RaggedRight\arraybackslash}X r@{}}
     \toprule
     Member & Responsibilities & Share \\
     \midrule
-    XUE Yantong (226040278) & Research formulation, experimental design, cloud execution, audit sign-off, poster, oral pitch, and final report & 100\% \\
+    XUE Yantong (226040278) & Research formulation, experimental design, cloud execution, audit sign-off, poster, oral pitch, web demo, and final report & 100\% \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \section*{Generative-AI Use Statement}
-In accordance with CSC5051 course guidelines, generative AI coding and research assistants were used materially during development under continuous human oversight and verification:
+In accordance with CSC5051 course guidelines, generative AI coding and research assistants were used materially during development under continuous human oversight and deterministic verification:
 {\raggedright
-\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
-  \item \textbf{Codex (GPT-6.2 Sol and Astra):} Assisted with PyTorch implementation of the data, numerical-text, soft-prompt, cross-attention, evaluation, and plotting modules; specification of the layer-23 interface and ARC-Easy protocol; ModelScope ROCm execution scripting; and report wording, architecture diagrams, poster design, and rendered-layout verification.
-  \item \textbf{Antigravity (Gemini 4 Neon and Gemini 4 Carbon):} Neon performed independent read-only code audits prior to formal evaluation, verified all 40 runs in \texttt{results.csv} against raw \texttt{.npz}/\texttt{.json} predictions, examined BF16 output-logit ties, and assisted with polishing report and script prose; Carbon designed the unified visual palette, rebuilt the vector SVG architecture diagram and five statistical report figures, and redesigned the A2 academic poster.
-  \item \textbf{Human responsibility and verification:} The author defined the research scope, approved every experimental design decision, operated the ModelScope ROCm compute instance for all 40 training runs and final evaluations, and verified all reported metrics via deterministic executable checks.
+\begin{itemize}[leftmargin=1.35em,itemsep=1pt,topsep=1.5pt]
+  \item \textbf{Codex (GPT-6.2 Sol and Astra):} Assisted with PyTorch modules for data loading, numerical text, soft prompts, cross-attention, evaluation, and plotting; ModelScope ROCm execution scripting; report editing, vector architecture diagrams, A2 poster layout, and visual layout checks.
+  \item \textbf{Antigravity (Gemini 4 Neon and Carbon):} Assisted with independent read-only code audits, verifying all 40 runs in \code{results.csv} against raw predictions, analyzing BF16 logit ties, designing the paper figure palette, and building the bilingual interactive course web demo.
+  \item \textbf{Claude Code (DeepSeek V4.1 Flash):} Assisted with documentation consolidation and repository cleanup.
+  \item \textbf{Human responsibility:} The author defined the research scope, approved every experimental and visual design choice, operated the ModelScope GPU runs, and verified all reported results.
 \end{itemize}
 }
 
 \section*{Reproducibility Checklist}
 {\RaggedRight
-\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
-  \item \textbf{Data access and provenance:} Official UCI HAR archive (\url{https://archive.ics.uci.edu/dataset/240/humanactivityrecognitionusingsmartphones}) and \texttt{allenai/ai2\_arc} \texttt{ARC-Easy} validation split pinned at commit \nolinkurl{210d026faf9955653af8916fad021475a3f00453}. Frozen subject split stored in \texttt{data/subjects.json} (\texttt{PCG64(20261124)}).
-  \item \textbf{Model and environment versions:} \texttt{Qwen/Qwen2.5-1.5B-Instruct} pinned at commit \nolinkurl{989aa7980e4cf806f80c7fef2b1adb7bc71aa306}. Dependencies locked in \texttt{requirements.txt}: Python \texttt{3.12.13}, PyTorch \texttt{2.12.0+git6bbd260} (ROCm \texttt{7.2.53211}), Transformers \texttt{4.57.6}, NumPy \texttt{2.4.6}, scikit-learn \texttt{1.8.0}.
-  \item \textbf{Commands to reproduce main results and figures:} Full training scripts appear in \nolinkurl{docs/reproduction.md}. Plotting dependencies (\texttt{requirements-visuals.txt}) and vector figure generation are documented in \texttt{README.md}.
+\begin{itemize}[leftmargin=1.35em,itemsep=1pt,topsep=1.5pt]
+  \item \textbf{Data provenance:} Official UCI HAR archive (\url{https://archive.ics.uci.edu/dataset/240/humanactivityrecognitionusingsmartphones}) and \code{allenai/ai2\_arc} ARC-Easy validation split (commit \nolinkurl{210d026faf9955653af8916fad021475a3f00453}); frozen subject split in \code{data/subjects.json} (\code{PCG64(20261124)}).
+  \item \textbf{Model and software:} Qwen2.5-1.5B-Instruct (commit \nolinkurl{989aa7980e4cf806f80c7fef2b1adb7bc71aa306}); \code{requirements.txt} locks Python \code{3.12.13}, PyTorch \code{2.12.0+git6bbd260} (ROCm \code{7.2.53211}), Transformers \code{4.57.6}, NumPy \code{2.4.6}, scikit-learn \code{1.8.0}.
+  \item \textbf{Reproduction commands:} Full training scripts appear in \nolinkurl{docs/reproduction.md}; plotting dependencies (\code{requirements-visuals.txt}) and demo commands appear in \code{README.md}.
 \begin{lstlisting}[style=reportcode]
-HF_HUB_OFFLINE=1 python3 -B -m har.evaluate all \
-  --device cuda --feature-device cuda
+HF_HUB_OFFLINE=1 python3 -B -m har.evaluate all --device cuda --feature-device cuda
 python3 -B -m har.plot_results
 PYTHONPATH=. python3 -B report/build_figures.py
 \end{lstlisting}
-  \item \textbf{Code and demo:} Source, runbook, and figure scripts are available at \url{https://github.com/Jackknifer/imu-llm-adapters}; an interactive demo is hosted at \url{https://jackknifer.github.io/imu-llm-adapters/}.
-  \item \textbf{Archived artifacts:} All 40 checkpoints, per-epoch logs, per-window predictions, ARC-Easy predictions, and \texttt{results.csv} are archived locally with the full source code, frozen split manifest, runbook, poster, and report sources.
+  \item \textbf{Code and demo:} Clean source repository at \url{https://github.com/Jackknifer/imu-llm-adapters}; interactive bilingual web demo at \url{https://jackknifer.github.io/imu-llm-adapters/}.
+  \item \textbf{Archived artifacts:} All 40 checkpoints, logs, per-window predictions, ARC-Easy predictions, and \code{results.csv} are archived alongside the source code, poster, and report.
 \end{itemize}
 }
 
 \section*{Acknowledgment}
-We thank the CSC5051 teaching team at The Chinese University of Hong Kong, Shenzhen for the project framework, templates, and evaluation rubric. We acknowledge the maintainers of UCI HAR, AI2 ARC, Qwen2.5, HuggingFace Transformers, and ModelScope for open datasets, weights, and ROCm compute resources.
+We thank the CSC5051 teaching team at The Chinese University of Hong Kong, Shenzhen for the project framework, templates, and evaluation rubric, and acknowledge the maintainers of UCI HAR, AI2 ARC, Qwen2.5, HuggingFace Transformers, and ModelScope for open datasets, weights, and ROCm compute resources.
 
 \clearpage
 \begingroup
 \renewcommand{\bibfont}{\small}
-\setlength{\bibsep}{3pt}
+\setlength{\bibsep}{3.5pt}
 \interlinepenalty=10000
-\bibliographystyle{plainnat}
+\bibliographystyle{unsrtnat}
 \bibliography{refs}
 \endgroup
 
@@ -360,12 +379,12 @@ We thank the CSC5051 teaching team at The Chinese University of Hong Kong, Shenz
 \section{Exact Prompt Templates, Token IDs, and Hyperparameters}
 \label{app:prompts}
 {\raggedright
-\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
-  \item \textbf{Activity question (all methods):} \texttt{Which activity does this accelerometer window show?} (8 tokens, ending in \texttt{?} ID 30; tokenized with \texttt{add\_special\_tokens=False, truncation=False}).
-  \item \textbf{Numerical text format:} Header \texttt{Accelerometer readings in g (x,y,z), one row per sample:} followed by 128 lines formatted as \texttt{\{x:.3f\},\{y:.3f\},\{z:.3f\}} and the activity question (2,327--2,455 tokens).
-  \item \textbf{Temporal QA suffixes (\texttt{greater} / \texttt{lower}):} \texttt{\textbackslash nWhich half has \{greater|lower\} acceleration variability?\textbackslash nA. First half\textbackslash nB. Second half\textbackslash nAnswer:} (20 suffix tokens; candidate tokens \texttt{" A"} ID 362 and \texttt{" B"} ID 425).
-  \item \textbf{ARC-Easy prompt format:} \texttt{<question>\textbackslash nA. <choice\_0>\textbackslash n...\textbackslash nAnswer:} (candidate tokens \texttt{" A"--" E"} IDs \texttt{362, 425, 356, 422, 468}; right-padded batches of 32 for text/adapters and 8 for numerical text).
-  \item \textbf{Training hyperparameters:} 8 epochs, batch size 32 (last batch kept), AdamW ($\beta_1 = 0.9, \beta_2 = 0.999, \epsilon = 10^{-8}$, weight decay 0.01), LR $3 \times 10^{-4}$ (\texttt{SignalEncoder}, projection, cross-attention), LR $10^{-3}$ (linear heads), auxiliary weight $\lambda_{\text{aux}} = 0.5$, BF16 frozen backbone (\texttt{sdpa} on ROCm/CUDA, \texttt{eager} on local MPS checks), FP32 trainable parameters and losses, seeds \texttt{42} and \texttt{43}.
+\begin{itemize}[leftmargin=1.35em,itemsep=1.8pt,topsep=2pt]
+  \item \textbf{Activity question (all methods):} \code{Which activity does this accelerometer window show?} (8 tokens ending in \code{?} ID~30; tokenized with \code{add\_special\_tokens=False, truncation=False}).
+  \item \textbf{Numerical text format:} Header \code{Accelerometer readings in g (x,y,z), one row per sample:} followed by 128 lines formatted as \code{\{x:.3f\},\{y:.3f\},\{z:.3f\}} and the activity question ($2{,}327$--$2{,}455$ tokens).
+  \item \textbf{Temporal QA suffixes (\code{greater} / \code{lower}):} \code{\textbackslash nWhich half has \{greater|lower\} acceleration variability?\textbackslash nA. First half\textbackslash nB. Second half\textbackslash nAnswer:} (20 suffix tokens; candidate tokens \code{" A"} ID~362 and \code{" B"} ID~425).
+  \item \textbf{ARC-Easy prompt format:} \code{<question>\textbackslash nA. <choice\_0>\textbackslash n...\textbackslash nAnswer:} (candidate tokens \code{" A"}--\code{" E"}, IDs \code{362, 425, 356, 422, 468}; right-padded batches of 32 for text/adapters and 8 for numerical text).
+  \item \textbf{Training hyperparameters:} 8 epochs, batch size 32 (last batch kept), AdamW ($\beta_1 = 0.9$, $\beta_2 = 0.999$, $\epsilon = 10^{-8}$, weight decay $0.01$), learning rate $3 \times 10^{-4}$ (\code{SignalEncoder}, projection, cross-attention) and $10^{-3}$ (linear heads), auxiliary weight $\lambda_{\mathrm{aux}} = 0.5$, $\mathrm{BF16}$ frozen backbone (\code{sdpa} on ROCm/CUDA, \code{eager} on local MPS checks), FP32 trainable parameters and losses, seeds $s \in \{42, 43\}$.
 \end{itemize}
 }
 
@@ -374,116 +393,107 @@ We thank the CSC5051 teaching team at The Chinese University of Hong Kong, Shenz
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig2_main_and_patch_ablation.pdf}
-  \caption{17-subject test Macro-F1: main comparison at $p = 16$ (left) and patch-length ablation $p = 16 \to 8$ (right), with no added parameters. Open circles show individual seeds (left); filled markers show two-seed means.}
+  \includegraphics[width=0.98\linewidth]{figures/fig2_main_and_patch_ablation.pdf}
+  \vspace{-3pt}
+  \caption{17-subject test Macro-F1: main comparison at $p = 16$ (left) and zero-parameter patch-length ablation $p = 16 \to 8$ (right). Open circles denote individual seeds ($s \in \{42, 43\}$); filled markers denote two-seed means.}
   \label{fig:ablation}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[p]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig3_confusion_and_subjects.pdf}
-  \caption{Top: row-normalized confusion matrix for \texttt{soft-prompt-plain-17-p8-s43} (Macro-F1 = 0.8127), highlighting dominant stair-gait and static-posture confusions. Bottom: grouped per-subject Macro-F1 bars for the $p = 16$ models across all 9 unseen test subjects (two-seed means; vertical ticks show seed ranges).}
+  \includegraphics[width=0.86\linewidth]{figures/fig3_confusion_and_subjects.pdf}
+  \vspace{-4pt}
+  \caption{Top: row-normalized confusion matrix for plain soft prompt ($17$-subj., $p = 8$, $s = 43$, Macro-F1 $= 0.8127$), highlighting stair-gait and static-posture confusions. Bottom: grouped per-subject Macro-F1 across all 9 unseen test subjects ($p = 16$; bars show two-seed means and ticks show seed ranges).}
   \label{fig:confsubj}
-\end{figure}
 
-\clearpage
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{figures/fig4_temporal_qa_and_arc.pdf}
-  \caption{Left: four-question forward/reversed Temporal QA consistency across 2,947 windows on a broken vertical axis comparing observed rates (0.00\%--0.98\%) against independent random guessing (6.25\%). Right: grouped horizontal bars comparing ARC-Easy accuracy (solid) and answer-change rate (hatched) on 570 questions with fixed unrelated windows (17-subject, $p = 16$ models; dashed line: 90.70\% text-only baseline).}
+  \vspace{10pt}
+  \includegraphics[width=0.86\linewidth]{figures/fig4_temporal_qa_and_arc.pdf}
+  \vspace{-4pt}
+  \caption{Left: four-question forward/reversed Temporal QA consistency on 2,947 windows (broken axis; observed $0.00\%$--$0.98\%$ vs.\ $6.25\%$ random guessing). Right: ARC-Easy accuracy (solid) and answer-change rate (hatched) on 570 questions with fixed unrelated windows (17 subjects, $p = 16$; dashed line: $90.70\%$ text-only baseline).}
   \label{fig:tqaarc}
 \end{figure}
 
 \begin{table}[htbp]
   \centering
-  \caption{Four-question Temporal QA trace on \texttt{test:520} (S4, \texttt{SITTING}; first-half variance $0.00355 >$ second-half $0.00103\,g^2$). $^\ast$marks exact BF16 ties resolved as \texttt{A}. Both adapters use 17 training subjects and seed 43.}
+  \caption{Four-question Temporal QA trace on \code{test:520} (S4, \cls{Sitting}; first-half variance $0.00355 >$ second-half $0.00103\,g^2$). $^\ast$marks exact $\mathrm{BF16}$ ties resolved as \code{A}. Both adapters use 17 training subjects and seed $s = 43$.}
   \label{tab:tqa_case}
   \small
-  \setlength{\tabcolsep}{3pt}
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.14}
   \begin{tabularx}{\linewidth}{@{}l c >{\centering\arraybackslash}X >{\centering\arraybackslash}X@{}}
     \toprule
-    Question & Gold & \shortstack{Plain soft prompt\\Answer [logit A, B]} & \shortstack{Soft prompt + QA\\Answer [logit A, B]} \\
+    Question & Gold & Plain soft prompt: Ans.\ $[\ell_A, \ell_B]$ & Soft prompt + \mname{QA}: Ans.\ $[\ell_A, \ell_B]$ \\
     \midrule
-    Forward: greater & A & A [19.625, 19.375] \checkmark & A [20.250, 20.250]$^\ast$ \checkmark \\
-    Forward: lower & B & A [20.625, 20.000] $\times$ & B [20.750, 20.875] \checkmark \\
-    Reversed: greater & B & A [19.250, 19.125] $\times$ & B [20.125, 20.250] \checkmark \\
-    Reversed: lower & A & A [20.250, 19.750] \checkmark & A [20.750, 20.750]$^\ast$ \checkmark \\
+    Forward: greater  & A & A $[19.625,\; 19.375]$ \checkmark & A $[20.250,\; 20.250]^\ast$ \checkmark \\
+    Forward: lower    & B & A $[20.625,\; 20.000]$ $\times$   & B $[20.750,\; 20.875]$ \checkmark \\
+    Reversed: greater & B & A $[19.250,\; 19.125]$ $\times$   & B $[20.125,\; 20.250]$ \checkmark \\
+    Reversed: lower   & A & A $[20.250,\; 19.750]$ \checkmark & A $[20.750,\; 20.750]^\ast$ \checkmark \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \clearpage
-\begin{landscape}
 \section{Complete 40-Run Formal Results Archive}
 \label{app:all40}
-\cref{tab:all40} archives all 40 formal runs directly from \texttt{results.csv} for complete traceability.
+\cref{tab:all40} archives all 40 formal runs directly from \code{results.csv} in a compact portrait layout for complete traceability.
 
-\begingroup
-  \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.1}
-  \small
-  \begin{longtable}{@{}l c c c c c c c c c c@{}}
-    \caption{All 40 formal runs: official 9-subject HAR test set (2,947 windows), 4-question Temporal QA (2,947 eligible windows), and ARC-Easy validation (570 questions). All runs trained for 8 epochs on AMD Instinct MI308X (\texttt{ROCm 7.2.53211}). The common \texttt{-bfloat16} run-ID suffix is omitted.}\label{tab:all40}\\
+\begin{table}[htbp]
+  \centering
+  \caption{All 40 formal runs evaluated on the official 9-subject UCI HAR test split (2,947 windows), 4-question Temporal QA (2,947 eligible windows), and ARC-Easy validation (570 questions). All runs trained for 8 epochs on AMD Instinct MI308X (\code{ROCm 7.2.53211}). Run IDs follow \code{<method>-<N>[-p<p>]-s<seed>-bfloat16}.}
+  \label{tab:all40}
+  \scriptsize
+  \setlength{\tabcolsep}{3.2pt}
+  \renewcommand{\arraystretch}{1.08}
+  \begin{tabular}{@{}l r c c c r r r r r r@{}}
     \toprule
-    Run ID & Subj & $p$ & Seed & Best Ep & Val F1 & Test F1 & Test Acc & TQA All-4 & ARC Acc & ARC $\Delta$\% \\
+    Method & Subj. & $p$ & Seed & Ep. & \multicolumn{1}{c}{Val F1} & \multicolumn{1}{c}{Test F1} & \multicolumn{1}{c}{Test Acc.} & \multicolumn{1}{c}{TQA All-4} & \multicolumn{1}{c}{ARC Acc.} & \multicolumn{1}{c}{ARC $\Delta$} \\
     \midrule
-    \endfirsthead
-    \multicolumn{11}{l}{\textbf{Table \thetable\ (continued)}}\\
-    \toprule
-    Run ID & Subj & $p$ & Seed & Best Ep & Val F1 & Test F1 & Test Acc & TQA All-4 & ARC Acc & ARC $\Delta$\% \\
+    Numerical text &  4 & --- & 42 & 7 & 0.5765 & 0.5307 & 0.6054 & --- & 86.32\% & 8.07\% \\
+    Numerical text &  4 & --- & 43 & 4 & 0.6306 & 0.5593 & 0.5901 & --- & 86.32\% & 8.07\% \\
+    Numerical text &  8 & --- & 42 & 5 & 0.6442 & 0.6670 & 0.6929 & --- & 86.32\% & 8.07\% \\
+    Numerical text &  8 & --- & 43 & 5 & 0.7469 & 0.6623 & 0.6671 & --- & 86.32\% & 8.07\% \\
+    Numerical text & 12 & --- & 42 & 8 & 0.6703 & 0.6898 & 0.7092 & --- & 86.32\% & 8.07\% \\
+    Numerical text & 12 & --- & 43 & 8 & 0.7594 & 0.7383 & 0.7452 & --- & 86.32\% & 8.07\% \\
+    Numerical text & 17 & --- & 42 & 6 & 0.6530 & 0.5945 & 0.6125 & --- & 86.32\% & 8.07\% \\
+    Numerical text & 17 & --- & 43 & 7 & 0.7580 & 0.7234 & 0.7431 & --- & 86.32\% & 8.07\% \\
     \midrule
-    \endhead
+    Soft prompt: plain &  4 & 16 & 42 & 4 & 0.5368 & 0.4221 & 0.4503 & 1 (0.03\%) & 80.18\% & 16.67\% \\
+    Soft prompt: plain &  4 & 16 & 43 & 4 & 0.4876 & 0.3931 & 0.4703 & 2 (0.07\%) & 83.51\% & 14.21\% \\
+    Soft prompt: plain &  8 & 16 & 42 & 8 & 0.5002 & 0.4021 & 0.4242 & 5 (0.17\%) & 66.84\% & 32.28\% \\
+    Soft prompt: plain &  8 & 16 & 43 & 8 & 0.5686 & 0.4634 & 0.4981 & 0 (0.00\%) & 43.16\% & 57.02\% \\
+    Soft prompt: plain & 12 & 16 & 42 & 8 & 0.6755 & 0.5944 & 0.6403 & 22 (0.75\%) & 84.04\% & 13.86\% \\
+    Soft prompt: plain & 12 & 16 & 43 & 7 & 0.6910 & 0.6096 & 0.6535 & 9 (0.31\%) & 83.51\% & 15.79\% \\
+    Soft prompt: plain & 17 & 16 & 42 & 8 & 0.7059 & 0.6134 & 0.6328 & 0 (0.00\%) & 28.07\% & 71.58\% \\
+    Soft prompt: plain & 17 & 16 & 43 & 6 & 0.6905 & 0.6040 & 0.6495 & 0 (0.00\%) & 62.46\% & 38.42\% \\
+    Soft prompt: plain & 17 &  8 & 42 & 6 & 0.8363 & 0.7867 & 0.7927 & --- & 36.32\% & 64.21\% \\
+    Soft prompt: plain & 17 &  8 & 43 & 8 & 0.8569 & \textbf{0.8127} & \textbf{0.8137} & --- & 47.37\% & 52.98\% \\
     \midrule
-    \multicolumn{11}{r}{\emph{Continued on the next page}}\\
-    \endfoot
+    Soft prompt: \mname{QA} &  4 & 16 & 42 & 5 & 0.5542 & 0.4123 & 0.4584 & 13 (0.44\%) & 75.09\% & 21.58\% \\
+    Soft prompt: \mname{QA} &  4 & 16 & 43 & 5 & 0.4815 & 0.4020 & 0.4656 & 1 (0.03\%) & 85.61\% & 10.88\% \\
+    Soft prompt: \mname{QA} &  8 & 16 & 42 & 8 & 0.6085 & 0.4423 & 0.4900 & 4 (0.14\%) & 83.33\% & 14.91\% \\
+    Soft prompt: \mname{QA} &  8 & 16 & 43 & 2 & 0.5308 & 0.4112 & 0.4703 & 12 (0.41\%) & 81.93\% & 14.91\% \\
+    Soft prompt: \mname{QA} & 12 & 16 & 42 & 8 & 0.6882 & 0.6114 & 0.6335 & 2 (0.07\%) & 84.39\% & 13.86\% \\
+    Soft prompt: \mname{QA} & 12 & 16 & 43 & 8 & 0.7278 & 0.6484 & 0.6719 & 10 (0.34\%) & 83.51\% & 12.98\% \\
+    Soft prompt: \mname{QA} & 17 & 16 & 42 & 3 & 0.4870 & 0.4107 & 0.4852 & 1 (0.03\%) & 83.68\% & 14.21\% \\
+    Soft prompt: \mname{QA} & 17 & 16 & 43 & 5 & 0.7004 & 0.6070 & 0.6233 & 29 (0.98\%) & 77.37\% & 20.35\% \\
+    \midrule
+    Soft prompt: \mname{Binary} &  4 & 16 & 42 & 7 & 0.4840 & 0.4057 & 0.4615 & --- & 83.86\% & 12.98\% \\
+    Soft prompt: \mname{Binary} &  4 & 16 & 43 & 4 & 0.5100 & 0.4530 & 0.4768 & --- & 81.23\% & 16.14\% \\
+    Soft prompt: \mname{Binary} & 17 & 16 & 42 & 8 & 0.7790 & 0.7602 & 0.7716 & --- & 81.05\% & 19.47\% \\
+    Soft prompt: \mname{Binary} & 17 & 16 & 43 & 7 & 0.8242 & 0.7010 & 0.7109 & --- & 60.00\% & 39.65\% \\
+    \midrule
+    Cross-attention &  4 & 16 & 42 & 7 & 0.6220 & 0.5890 & 0.5948 & --- & 90.35\% & 0.70\% \\
+    Cross-attention &  4 & 16 & 43 & 8 & 0.5959 & 0.5590 & 0.5819 & --- & 90.18\% & 0.53\% \\
+    Cross-attention &  8 & 16 & 42 & 7 & 0.6880 & 0.6490 & 0.6641 & --- & 90.18\% & 0.88\% \\
+    Cross-attention &  8 & 16 & 43 & 6 & 0.7365 & 0.6712 & 0.6817 & --- & 90.18\% & 0.53\% \\
+    Cross-attention & 12 & 16 & 42 & 8 & 0.7278 & 0.6752 & 0.6963 & --- & 90.35\% & 0.70\% \\
+    Cross-attention & 12 & 16 & 43 & 7 & 0.7839 & 0.6906 & 0.7034 & --- & 90.35\% & 0.35\% \\
+    Cross-attention & 17 & 16 & 42 & 8 & 0.7599 & 0.7036 & 0.7265 & --- & 90.18\% & 1.05\% \\
+    Cross-attention & 17 & 16 & 43 & 8 & 0.8480 & 0.7456 & 0.7642 & --- & 90.00\% & 0.88\% \\
+    Cross-attention & 17 &  8 & 42 & 6 & 0.8617 & 0.7894 & 0.7933 & --- & \textbf{90.53\%} & 0.53\% \\
+    Cross-attention & 17 &  8 & 43 & 6 & 0.8713 & 0.7975 & 0.8028 & --- & 90.35\% & \textbf{0.35\%} \\
     \bottomrule
-    \endlastfoot
-    \texttt{numeric-text-4-s42} & 4 & --- & 42 & 7 & 0.5765 & 0.5307 & 0.6054 & --- & 86.32\% & 8.07\% \\
-    \texttt{numeric-text-4-s43} & 4 & --- & 43 & 4 & 0.6306 & 0.5593 & 0.5901 & --- & 86.32\% & 8.07\% \\
-    \texttt{numeric-text-8-s42} & 8 & --- & 42 & 5 & 0.6442 & 0.6670 & 0.6929 & --- & 86.32\% & 8.07\% \\
-    \texttt{numeric-text-8-s43} & 8 & --- & 43 & 5 & 0.7469 & 0.6623 & 0.6671 & --- & 86.32\% & 8.07\% \\
-    \texttt{numeric-text-12-s42} & 12 & --- & 42 & 8 & 0.6703 & 0.6898 & 0.7092 & --- & 86.32\% & 8.07\% \\
-    \texttt{numeric-text-12-s43} & 12 & --- & 43 & 8 & 0.7594 & 0.7383 & 0.7452 & --- & 86.32\% & 8.07\% \\
-    \texttt{numeric-text-17-s42} & 17 & --- & 42 & 6 & 0.6530 & 0.5945 & 0.6125 & --- & 86.32\% & 8.07\% \\
-    \texttt{numeric-text-17-s43} & 17 & --- & 43 & 7 & 0.7580 & 0.7234 & 0.7431 & --- & 86.32\% & 8.07\% \\
-    \midrule
-    \texttt{soft-prompt-plain-4-p16-s42} & 4 & 16 & 42 & 4 & 0.5368 & 0.4221 & 0.4503 & 1 (0.03\%) & 80.18\% & 16.67\% \\
-    \texttt{soft-prompt-plain-4-p16-s43} & 4 & 16 & 43 & 4 & 0.4876 & 0.3931 & 0.4703 & 2 (0.07\%) & 83.51\% & 14.21\% \\
-    \texttt{soft-prompt-plain-8-p16-s42} & 8 & 16 & 42 & 8 & 0.5002 & 0.4021 & 0.4242 & 5 (0.17\%) & 66.84\% & 32.28\% \\
-    \texttt{soft-prompt-plain-8-p16-s43} & 8 & 16 & 43 & 8 & 0.5686 & 0.4634 & 0.4981 & 0 (0.00\%) & 43.16\% & 57.02\% \\
-    \texttt{soft-prompt-plain-12-p16-s42} & 12 & 16 & 42 & 8 & 0.6755 & 0.5944 & 0.6403 & 22 (0.75\%) & 84.04\% & 13.86\% \\
-    \texttt{soft-prompt-plain-12-p16-s43} & 12 & 16 & 43 & 7 & 0.6910 & 0.6096 & 0.6535 & 9 (0.31\%) & 83.51\% & 15.79\% \\
-    \texttt{soft-prompt-plain-17-p16-s42} & 17 & 16 & 42 & 8 & 0.7059 & 0.6134 & 0.6328 & 0 (0.00\%) & 28.07\% & 71.58\% \\
-    \texttt{soft-prompt-plain-17-p16-s43} & 17 & 16 & 43 & 6 & 0.6905 & 0.6040 & 0.6495 & 0 (0.00\%) & 62.46\% & 38.42\% \\
-    \texttt{soft-prompt-plain-17-p8-s42} & 17 & 8 & 42 & 6 & 0.8363 & 0.7867 & 0.7927 & --- & 36.32\% & 64.21\% \\
-    \texttt{soft-prompt-plain-17-p8-s43} & 17 & 8 & 43 & 8 & 0.8569 & \textbf{0.8127} & \textbf{0.8137} & --- & 47.37\% & 52.98\% \\
-    \midrule
-    \texttt{soft-prompt-qa-4-p16-s42} & 4 & 16 & 42 & 5 & 0.5542 & 0.4123 & 0.4584 & 13 (0.44\%) & 75.09\% & 21.58\% \\
-    \texttt{soft-prompt-qa-4-p16-s43} & 4 & 16 & 43 & 5 & 0.4815 & 0.4020 & 0.4656 & 1 (0.03\%) & 85.61\% & 10.88\% \\
-    \texttt{soft-prompt-qa-8-p16-s42} & 8 & 16 & 42 & 8 & 0.6085 & 0.4423 & 0.4900 & 4 (0.14\%) & 83.33\% & 14.91\% \\
-    \texttt{soft-prompt-qa-8-p16-s43} & 8 & 16 & 43 & 2 & 0.5308 & 0.4112 & 0.4703 & 12 (0.41\%) & 81.93\% & 14.91\% \\
-    \texttt{soft-prompt-qa-12-p16-s42} & 12 & 16 & 42 & 8 & 0.6882 & 0.6114 & 0.6335 & 2 (0.07\%) & 84.39\% & 13.86\% \\
-    \texttt{soft-prompt-qa-12-p16-s43} & 12 & 16 & 43 & 8 & 0.7278 & 0.6484 & 0.6719 & 10 (0.34\%) & 83.51\% & 12.98\% \\
-    \texttt{soft-prompt-qa-17-p16-s42} & 17 & 16 & 42 & 3 & 0.4870 & 0.4107 & 0.4852 & 1 (0.03\%) & 83.68\% & 14.21\% \\
-    \texttt{soft-prompt-qa-17-p16-s43} & 17 & 16 & 43 & 5 & 0.7004 & 0.6070 & 0.6233 & 29 (0.98\%) & 77.37\% & 20.35\% \\
-    \midrule
-    \texttt{soft-prompt-binary-4-p16-s42} & 4 & 16 & 42 & 7 & 0.4840 & 0.4057 & 0.4615 & --- & 83.86\% & 12.98\% \\
-    \texttt{soft-prompt-binary-4-p16-s43} & 4 & 16 & 43 & 4 & 0.5100 & 0.4530 & 0.4768 & --- & 81.23\% & 16.14\% \\
-    \texttt{soft-prompt-binary-17-p16-s42} & 17 & 16 & 42 & 8 & 0.7790 & 0.7602 & 0.7716 & --- & 81.05\% & 19.47\% \\
-    \texttt{soft-prompt-binary-17-p16-s43} & 17 & 16 & 43 & 7 & 0.8242 & 0.7010 & 0.7109 & --- & 60.00\% & 39.65\% \\
-    \midrule
-    \texttt{cross-attention-4-p16-s42} & 4 & 16 & 42 & 7 & 0.6220 & 0.5890 & 0.5948 & --- & 90.35\% & 0.70\% \\
-    \texttt{cross-attention-4-p16-s43} & 4 & 16 & 43 & 8 & 0.5959 & 0.5590 & 0.5819 & --- & 90.18\% & 0.53\% \\
-    \texttt{cross-attention-8-p16-s42} & 8 & 16 & 42 & 7 & 0.6880 & 0.6490 & 0.6641 & --- & 90.18\% & 0.88\% \\
-    \texttt{cross-attention-8-p16-s43} & 8 & 16 & 43 & 6 & 0.7365 & 0.6712 & 0.6817 & --- & 90.18\% & 0.53\% \\
-    \texttt{cross-attention-12-p16-s42} & 12 & 16 & 42 & 8 & 0.7278 & 0.6752 & 0.6963 & --- & 90.35\% & 0.70\% \\
-    \texttt{cross-attention-12-p16-s43} & 12 & 16 & 43 & 7 & 0.7839 & 0.6906 & 0.7034 & --- & 90.35\% & 0.35\% \\
-    \texttt{cross-attention-17-p16-s42} & 17 & 16 & 42 & 8 & 0.7599 & 0.7036 & 0.7265 & --- & 90.18\% & 1.05\% \\
-    \texttt{cross-attention-17-p16-s43} & 17 & 16 & 43 & 8 & 0.8480 & 0.7456 & 0.7642 & --- & 90.00\% & 0.88\% \\
-    \texttt{cross-attention-17-p8-s42} & 17 & 8 & 42 & 6 & 0.8617 & 0.7894 & 0.7933 & --- & \textbf{90.53\%} & 0.53\% \\
-    \texttt{cross-attention-17-p8-s43} & 17 & 8 & 43 & 6 & 0.8713 & 0.7975 & 0.8028 & --- & 90.35\% & \textbf{0.35\%} \\
-  \end{longtable}
-\endgroup
-\end{landscape}
+  \end{tabular}
+\end{table}
 
 \end{document}

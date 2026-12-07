@@ -20,7 +20,6 @@ from report.publication_figures import (
     _check_pdf,
     build_report,
     style,
-    tint,
 )
 
 
@@ -30,6 +29,10 @@ MODULE_COLORS = {
     "data": (PALETTE["data_fill"], PALETTE["data_stroke"]),
     "frozen": (PALETTE["frozen_fill"], PALETTE["frozen_stroke"]),
     "trainable": (PALETTE["trainable_fill"], PALETTE["trainable_stroke"]),
+}
+SLAB_COLORS = {
+    "frozen": ("#DCEBFA", "#A7CBEF", "#72A4D8", PALETTE["frozen_stroke"]),
+    "trainable": ("#FCDCE3", "#EEA9BA", "#D6748D", PALETTE["trainable_stroke"]),
 }
 
 
@@ -76,9 +79,7 @@ class Diagram:
         self.ax.add_patch(Circle((x, y), 1.0, facecolor=color, edgecolor="none", zorder=6))
 
     def slabs(self, x, y, kind):
-        fill, stroke = MODULE_COLORS[kind]
-        side = tint(stroke, 0.49)
-        front = tint(stroke, 0.30)
+        top, front, side, stroke = SLAB_COLORS[kind]
         for shift in (4.4, 2.2, 0.0):
             top_y = y + shift
             left, back = (x, top_y + 1.5), (x + 4.9, top_y)
@@ -89,7 +90,7 @@ class Diagram:
             for points, color in (
                 ((left, tip, lower_tip, lower_left), front),
                 ((tip, right, lower_right, lower_tip), side),
-                ((left, back, right, tip), fill),
+                ((left, back, right, tip), top),
             ):
                 face = Polygon(points, closed=True, facecolor=color, edgecolor=stroke, lw=0.32, zorder=6)
                 self.icons.append(self.ax.add_patch(face))
@@ -121,7 +122,8 @@ class Diagram:
     def panel(self, x, y, w, h, mode):
         featured = mode == "cross_attention"
         self.box(
-            x, y, w, h, tint(COLORS[mode], 0.055),
+            x, y, w, h,
+            PALETTE["featured_panel"] if featured else PALETTE["baseline_panel"],
             COLORS[mode] if featured else PALETTE["secondary_frame"],
             radius=3, lw=0.8 if featured else 0.65,
             dash="solid" if featured else (0, (3.1, 2.1)), order=1,
@@ -167,9 +169,9 @@ class Diagram:
 
 
 def _left_sensor_column(d, case):
-    d.box(2, 2, 83, 166, tint(COLORS["plain"], 0.055), PALETTE["grid"], radius=3, order=1)
+    d.box(2, 2, 83, 166, PALETTE["sensor_panel"], PALETTE["sensor_border"], radius=3, order=1)
     d.text(43.5, 9.5, "Sensor window", size=8.2, weight="bold")
-    d.box(6, 17.5, 75, 56.8, "white", PALETTE["grid"])
+    d.box(6, 17.5, 75, 56.8, "white", "#D5E0EC")
     with Image.open(ROOT / "report/architecture/sensor_waist_icon.png") as source:
         icon = np.asarray(source.convert("RGBA"))
     top, bottom = 21, 58
@@ -181,7 +183,7 @@ def _left_sensor_column(d, case):
     d.text(43.5, 65.6, "Waist-mounted phone", color=PALETTE["muted"])
 
     d.text(43.5, 81.15, "Tri-axial acceleration", size=7.65, weight="bold")
-    d.box(6, 88, 75, 46.8, "white", PALETTE["grid"])
+    d.box(6, 88, 75, 46.8, "white", "#D5E0EC")
     signal = np.asarray(case["signal_128x3"], dtype=float)
     assert signal.shape == (128, 3)
     centered = signal - np.median(signal, axis=0)
@@ -225,7 +227,7 @@ def _interface_rows(d):
     for start, end in ((85, 95), (137, 140.8), (176.8, 180.65), (209.95, 213.8), (239.6, 243.45)):
         d.arrow((start, 75.65), (end, 75.65), color=COLORS["plain"])
 
-    teal = COLORS["cross_attention"]
+    cerulean = COLORS["cross_attention"]
     d.module(95, 128, 35, 17.5, "Question")
     d.module(134.5, 124.8, 41, 24.2, "Qwen", "0–23", kind="frozen", icon=True)
     d.module(95, 150.6, 66.8, 14.1, "Signal encoder", kind="trainable", icon=True)
@@ -237,26 +239,26 @@ def _interface_rows(d):
     d.text(226.3, 142.65, "24–27", color=PALETTE["muted"])
     d.module(243.45, 124.8, 26.85, 24.2, "6-class", "head", kind="trainable")
     d.operation(204.5, 136.75, "add")
-    d.arrow((130, 136.75), (134.5, 136.75), color=teal)
-    d.line(((175.5, 136.75), (182.5, 136.75)), color=teal)
-    d.arrow((182.5, 136.75), (182.5, 123), (204.5, 123), (204.5, 132.65), color=teal)
-    d.dot(182.5, 136.75, teal)
+    d.arrow((130, 136.75), (134.5, 136.75), color=cerulean)
+    d.line(((175.5, 136.75), (182.5, 136.75)), color=cerulean)
+    d.arrow((182.5, 136.75), (182.5, 123), (204.5, 123), (204.5, 132.65), color=cerulean)
+    d.dot(182.5, 136.75, cerulean)
     d.text(169, 115.9, "Residual from layer 23", color=PALETTE["muted"])
-    d.arrow((182.5, 136.75), (182.5, 155.5), (189, 155.5), color=teal)
-    d.text(190, 141.8, "$Q$", color=teal)
-    d.arrow((85, 157.4), (95, 157.4), color=teal)
-    d.arrow((161.8, 162.9), (189, 162.9), color=teal)
-    d.text(172.25, 155.8, "$K,V$", color=teal)
-    d.arrow((204.5, 151.65), (204.5, 140.85), color=teal)
-    d.arrow((208.6, 136.75), (213, 136.75), color=teal)
-    d.arrow((239.6, 136.75), (243.45, 136.75), color=teal)
+    d.arrow((182.5, 136.75), (182.5, 155.5), (189, 155.5), color=cerulean)
+    d.text(190, 141.8, "$Q$", color=cerulean)
+    d.arrow((85, 157.4), (95, 157.4), color=cerulean)
+    d.arrow((161.8, 162.9), (189, 162.9), color=cerulean)
+    d.text(172.25, 155.8, "$K,V$", color=cerulean)
+    d.arrow((204.5, 151.65), (204.5, 140.85), color=cerulean)
+    d.arrow((208.6, 136.75), (213, 136.75), color=cerulean)
+    d.arrow((239.6, 136.75), (243.45, 136.75), color=cerulean)
 
 
 def _attention_detail(d):
-    teal = COLORS["cross_attention"]
+    cerulean = COLORS["cross_attention"]
     d.line(((276.5, 2), (276.5, 168)), color=PALETTE["secondary_frame"], dash=(0, (3.2, 2.2)), order=1)
     d.panel(280, 2, 114, 166, "cross_attention")
-    d.text(337, 9.5, "(d) Cross-attention block", size=8.15, weight="bold", color=teal)
+    d.text(337, 9.5, "(d) Cross-attention block", size=8.15, weight="bold", color=cerulean)
 
     d.module(286.6, 17.5, 43.8, 14.5, "Text state $H$", kind="frozen", weight="normal")
     d.module(335, 17.5, 55, 15.6, "Signal patches $S$", weight="normal")
@@ -281,9 +283,9 @@ def _attention_detail(d):
     d.module(328, 108, 32, 13.5, "$W_o$", kind="trainable", weight="normal")
     d.arrow((380, 94.1), (380, 103), (344, 103), (344, 108))
     d.operation(344, 138.8, "add")
-    d.arrow((344, 121.5), (344, 134.7), color=teal)
-    d.arrow((286.6, 24.75), (284, 24.75), (284, 138.8), (339.9, 138.8), color=teal)
-    d.text(312, 130.2, "Text residual $H$", color=teal)
+    d.arrow((344, 121.5), (344, 134.7), color=cerulean)
+    d.arrow((286.6, 24.75), (284, 24.75), (284, 138.8), (339.9, 138.8), color=cerulean)
+    d.text(312, 130.2, "Text residual $H$", color=cerulean)
     d.module(303, 150, 82, 13.5, "Layer 24 input · BF16", kind="frozen")
     d.arrow((344, 142.9), (344, 150))
 
@@ -318,7 +320,6 @@ def build_architecture():
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
     d.fig.savefig(pdf_path)
     min_pt, max_pt = _check_pdf(pdf_path)
-    d.fig.savefig(ROOT / "report/architecture/architecture.svg")
     plt.close(d.fig)
     print(f"architecture.pdf: {min_pt:.2f}–{max_pt:.2f} pt，文字与图形通过间距检查。")
 

@@ -18,39 +18,56 @@ from matplotlib.transforms import Bbox
 ROOT = Path(__file__).resolve().parents[1]
 
 PALETTE = {
-    "ink": "#1B2430",
-    "muted": "#4A5568",
-    "edge": "#3D4856",
-    "grid": "#D8E0EA",
-    "secondary_frame": "#9AA5B1",
-    "panel": "#F7FAFC",
-    "frozen_fill": "#EBF3FA",
-    "frozen_stroke": "#3A6690",
-    "trainable_fill": "#FEF4DF",
-    "trainable_stroke": "#B7721B",
+    "ink": "#1E2430",
+    "muted": "#526071",
+    "edge": "#475569",
+    "grid": "#E6ECF2",
+    "secondary_frame": "#9EB0C4",
+    "panel": "#F8FAFC",
+    "sensor_panel": "#F6F9FC",
+    "sensor_border": "#B8C7D9",
+    "baseline_panel": "#F9FBFC",
+    "featured_panel": "#F3F8FE",
+    "highlight_band": "#EAF3FC",
+    "patch_band": "#F4F7FB",
+    "random_band": "#EEF2F6",
+    "frozen_fill": "#EDF5FD",
+    "frozen_stroke": "#4A83BD",
+    "trainable_fill": "#FEF0F3",
+    "trainable_stroke": "#CF627D",
     "data_fill": "#FFFFFF",
-    "data_stroke": "#4A5568",
+    "data_stroke": "#64748B",
+    "error_accent": "#C44D6B",
+    "apricot_fill": "#FEF4E8",
+    "apricot_ink": "#B96B23",
 }
 
 COLORS = {
-    "cross_attention": "#0D6E6E",  # deep emerald teal (featured interface)
-    "plain": "#255C99",            # academic cobalt (plain soft prompt)
-    "binary": "#7A3B7A",           # muted plum (+ Binary control)
-    "qa": "#C26D1F",               # warm ochre (+ Temporal QA)
-    "numeric_text": "#52606D",     # slate gray (serialization baseline)
-    "text_only": "#2D3748",        # charcoal (pure text Qwen)
+    "cross_attention": "#2B6CB0",  # crisp cobalt / cerulean blue (featured hero)
+    "plain": "#D15B78",            # fresh coral rose (soft prompt primary baseline)
+    "binary": "#1E9B82",           # clean mint teal (+ Binary auxiliary control)
+    "qa": "#E08A3C",               # bright warm apricot (+ Temporal QA control)
+    "numeric_text": "#7B8A9E",     # airy cool slate (serialization baseline)
+    "text_only": "#334155",        # crisp charcoal slate (frozen text-only baseline)
 }
 
-AXIS_COLORS = ("#255C99", "#C26D1F", "#0D6E6E")  # x / y / z tri-axial traces
+AXIS_COLORS = ("#2B6CB0", "#D15B78", "#1E9B82")  # x / y / z tri-axial traces
 
 
 def tint(color, share):
-    """Blend ``color`` toward white by ``share`` (0 = color, 1 = white)."""
+    """Blend ``color`` toward white by ``share`` (0 = white, 1 = color)."""
     rgb = np.asarray(mcolors.to_rgb(color))
     return mcolors.to_hex(1.0 - share * (1.0 - rgb))
 
 
-TINTS = {name: tint(color, 0.24) for name, color in COLORS.items()}
+TINTS = {
+    "cross_attention": "#D3E6FA",
+    "plain": "#F8DBE3",
+    "binary": "#E5F7F3",
+    "qa": "#FEF3E6",
+    "numeric_text": "#EFF3F7",
+    "text_only": "#E2E8F0",
+}
 
 SIZES = [4, 8, 12, 17]
 TRAIN_WINDOWS = [1376, 2762, 4194, 5891]
@@ -158,7 +175,7 @@ def style(size=7.6):
 
 
 def grid(ax, axis="y"):
-    ax.grid(axis=axis, color=tint(PALETTE["grid"], 0.73), linewidth=0.45, linestyle="-")
+    ax.grid(axis=axis, color=PALETTE["grid"], linewidth=0.48, linestyle="-")
     ax.set_axisbelow(True)
 
 
@@ -309,7 +326,7 @@ def data_efficiency(rows, directory):
         "cross_attention": {"ls": "-", "lw": 1.9, "z": 7},
     }
     endpoint = {}
-    ax.axvspan(16.45, 17.48, color=tint(COLORS["cross_attention"], 0.065), lw=0, zorder=0)
+    ax.axvspan(16.45, 17.48, color=PALETTE["highlight_band"], lw=0, zorder=0)
     for mode in modes:
         ns = [4, 17] if mode == "binary" else SIZES
         patch = "" if mode == "numeric_text" else "16"
@@ -409,7 +426,7 @@ def main_ablation(rows, directory):
 
     modes = ["numeric_text", "plain", "qa", "binary", "cross_attention"]
     base_x = 0.37
-    a.axhspan(3.67, 4.33, color=tint(COLORS["cross_attention"], 0.085), lw=0, zorder=0)
+    a.axhspan(3.67, 4.33, color=PALETTE["highlight_band"], lw=0, zorder=0)
     for y, mode in enumerate(modes):
         patch = "" if mode == "numeric_text" else "16"
         vals = [float(r["test_macro_f1"]) for r in group(rows, mode, patch)]
@@ -447,7 +464,7 @@ def main_ablation(rows, directory):
     panel_title(a, "(a) Main activity comparison", "17 training subjects · $p=16$", pad=18)
     grid(a, "x")
 
-    b.axvspan(0.78, 1.22, color=tint(COLORS["plain"], 0.065), lw=0, zorder=0)
+    b.axvspan(0.78, 1.22, color=PALETTE["patch_band"], lw=0, zorder=0)
     endpoint_labels = []
     for mode in ("plain", "cross_attention"):
         vals = [mean(rows, mode, patch=p) for p in ("16", "8")]
@@ -520,8 +537,8 @@ def confusion_subjects(activity, directory):
     b = fig.add_subplot(outer[1])
 
     cmap = mcolors.LinearSegmentedColormap.from_list(
-        "paper_cobalt",
-        ["#F7FAFC", "#E4EEF8", "#A6C3DF", "#567FA9", COLORS["plain"], "#173F6B"],
+        "paper_cerulean",
+        ["#FAFBFD", "#DCEBF9", "#8DBBE8", "#387AC2", "#1E4E8C"],
     )
     mesh = a.imshow(rates, vmin=0, vmax=1, cmap=cmap, aspect="equal")
     labels6 = ["Walk", "Up", "Down", "Sit", "Stand", "Lie"]
@@ -552,11 +569,11 @@ def confusion_subjects(activity, directory):
             value = rates[row, col]
             hi = (row, col) in emphasis
             if value == 0:
-                color = "#8A94A6"
+                color = "#94A3B8"
             elif value > 0.55:
                 color = "white"
             elif hi:
-                color = COLORS["binary"]
+                color = PALETTE["error_accent"]
             else:
                 color = PALETTE["ink"]
             a.text(
@@ -576,7 +593,7 @@ def confusion_subjects(activity, directory):
                 0.93,
                 0.93,
                 fill=False,
-                edgecolor=COLORS["binary"],
+                edgecolor=PALETTE["error_accent"],
                 linewidth=1.15,
                 zorder=5,
             )
@@ -596,8 +613,8 @@ def confusion_subjects(activity, directory):
         0.94,
         0.80,
         boxstyle="round,pad=0.012,rounding_size=0.035",
-        facecolor=tint(COLORS["plain"], 0.055),
-        edgecolor=PALETTE["grid"],
+        facecolor=PALETTE["sensor_panel"],
+        edgecolor=PALETTE["sensor_border"],
         linewidth=0.6,
         clip_on=False,
     )
@@ -609,7 +626,7 @@ def confusion_subjects(activity, directory):
         "Stair vs. level gait",
         fontsize=7.3,
         fontweight="bold",
-        color=COLORS["binary"],
+        color=PALETTE["error_accent"],
     )
     card.text(
         0.09,
@@ -624,7 +641,7 @@ def confusion_subjects(activity, directory):
         "Static posture ambiguity",
         fontsize=7.3,
         fontweight="bold",
-        color=COLORS["binary"],
+        color=PALETTE["error_accent"],
     )
     card.text(
         0.09,
@@ -729,7 +746,7 @@ def temporal_arc(rows, temporal, arc, directory):
     b = fig.add_subplot(outer[1])
 
     chance = 100.0 / 16.0
-    top.axhspan(chance - 0.10, chance + 0.10, color=tint(COLORS["text_only"], 0.075), lw=0, zorder=0)
+    top.axhspan(chance - 0.10, chance + 0.10, color=PALETTE["random_band"], lw=0, zorder=0)
     top.axhline(chance, color=COLORS["text_only"], linestyle=(0, (4, 2.6)), linewidth=0.9, zorder=3)
     top.text(
         3.75,
@@ -826,7 +843,7 @@ def temporal_arc(rows, temporal, arc, directory):
 
     # (b) ARC-Easy retention
     baseline = 100.0 * arc["text_only"]["accuracy"]
-    b.axhspan(3.65, 4.35, color=tint(COLORS["cross_attention"], 0.06), lw=0, zorder=0)
+    b.axhspan(3.54, 4.46, color=PALETTE["highlight_band"], lw=0, zorder=0)
     b.axvline(baseline, color=COLORS["text_only"], linestyle=(0, (4, 2.6)), linewidth=0.85, zorder=1)
     entries = [
         ("text_only", "Text only", baseline, 0.0, COLORS["text_only"]),
@@ -851,7 +868,11 @@ def temporal_arc(rows, temporal, arc, directory):
             ha="left",
             va="center",
             zorder=5,
-            bbox={"boxstyle": "square,pad=0.08", "facecolor": "white", "edgecolor": "none"},
+            bbox={
+                "boxstyle": "square,pad=0.08",
+                "facecolor": PALETTE["highlight_band"] if mode == "cross_attention" else "white",
+                "edgecolor": "none",
+            },
         )
         b.text(
             changed + 2.55,
@@ -877,8 +898,8 @@ def temporal_arc(rows, temporal, arc, directory):
     grid(b, "x")
     fig.legend(
         handles=[
-            Patch(facecolor=TINTS["plain"], edgecolor=COLORS["plain"], linewidth=0.55, label="Accuracy"),
-            Patch(facecolor="white", edgecolor=COLORS["plain"], linewidth=0.6, hatch="////", label="Answers changed"),
+            Patch(facecolor=TINTS["cross_attention"], edgecolor=COLORS["cross_attention"], linewidth=0.55, label="Accuracy"),
+            Patch(facecolor="white", edgecolor=COLORS["cross_attention"], linewidth=0.6, hatch="////", label="Answers changed"),
             Line2D([0], [0], color=COLORS["text_only"], linestyle=(0, (4, 2.6)), linewidth=0.85, label="Text-only baseline"),
         ],
         loc="upper right",
@@ -933,7 +954,7 @@ def cases_figure(cases, directory):
         low, high = float(signal.min()), float(signal.max())
         span = max(high - low, 0.25)
         if is_tqa:
-            ax.axvspan(0.0, 1.28, color=PALETTE["trainable_fill"], linewidth=0, zorder=0)
+            ax.axvspan(0.0, 1.28, color=PALETTE["apricot_fill"], linewidth=0, zorder=0)
             ax.axvspan(1.28, 2.56, color=PALETTE["frozen_fill"], linewidth=0, zorder=0)
             ax.axvline(1.28, color=PALETTE["muted"], linestyle=(0, (4, 2.6)), linewidth=0.75, zorder=2)
             ax.set_ylim(low - 0.10 * span, high + 0.92 * span)
@@ -947,7 +968,7 @@ def cases_figure(cases, directory):
                 va="top",
                 fontsize=7.3,
                 fontweight="bold",
-                color=COLORS["qa"],
+                color=PALETTE["apricot_ink"],
             )
             ax.text(
                 0.24,
@@ -968,7 +989,7 @@ def cases_figure(cases, directory):
                 va="top",
                 fontsize=7.3,
                 fontweight="bold",
-                color=COLORS["plain"],
+                color=COLORS["cross_attention"],
             )
             ax.text(
                 0.76,
